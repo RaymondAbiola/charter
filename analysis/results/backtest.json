@@ -77,6 +77,74 @@
     "manager_pnl_pct": -0.18348731770525176
    }
   },
+  "leases_next_block": {
+   "bond 0.05 rent 0.00": {
+    "liquidated_day": 102.75,
+    "liquidated_block": 14739796,
+    "checked_after": 14739794,
+    "eth_then": 2465.5098448058284,
+    "depositor_vs_passive": 0.0,
+    "rent_pct": 0.0,
+    "uncovered_pct": 0.0,
+    "bond_used_pct": 0.7774778382464735,
+    "manager_pnl_pct": -0.038873891912323676
+   },
+   "bond 0.05 rent 0.05": {
+    "liquidated_day": 101.71,
+    "liquidated_block": 14732298,
+    "checked_after": 14732296,
+    "eth_then": 2625.3646522066256,
+    "depositor_vs_passive": 0.012965969379232573,
+    "rent_pct": 0.012965969379232573,
+    "uncovered_pct": 0.0,
+    "bond_used_pct": 0.7932815601140798,
+    "manager_pnl_pct": -0.03966407800570399
+   },
+   "bond 0.10 rent 0.00": {
+    "liquidated_day": 105.11,
+    "liquidated_block": 14756783,
+    "checked_after": 14756781,
+    "eth_then": 2109.3099130812784,
+    "depositor_vs_passive": 0.0,
+    "rent_pct": 0.0,
+    "uncovered_pct": 0.0,
+    "bond_used_pct": 0.8928671674824401,
+    "manager_pnl_pct": -0.08928671674824401
+   },
+   "bond 0.10 rent 0.05": {
+    "liquidated_day": 105.02,
+    "liquidated_block": 14756147,
+    "checked_after": 14756145,
+    "eth_then": 2194.3986203610866,
+    "depositor_vs_passive": 0.012244214366982023,
+    "rent_pct": 0.012244214366982023,
+    "uncovered_pct": 0.0,
+    "bond_used_pct": 0.8844627802091695,
+    "manager_pnl_pct": -0.0884462780209169
+   },
+   "bond 0.20 rent 0.00": {
+    "liquidated_day": 133.2,
+    "liquidated_block": 14959039,
+    "checked_after": 14959037,
+    "eth_then": 1183.4694394367898,
+    "depositor_vs_passive": 0.0,
+    "rent_pct": 0.0,
+    "uncovered_pct": 0.0,
+    "bond_used_pct": 0.9169713639855062,
+    "manager_pnl_pct": -0.18339427279710124
+   },
+   "bond 0.20 rent 0.05": {
+    "liquidated_day": 133.11,
+    "liquidated_block": 14958403,
+    "checked_after": 14958401,
+    "eth_then": 1219.7805843069634,
+    "depositor_vs_passive": 0.011980810527985386,
+    "rent_pct": 0.011980810527985386,
+    "uncovered_pct": 0.0,
+    "bond_used_pct": 0.9174365885262581,
+    "manager_pnl_pct": -0.18348731770525176
+   }
+  },
   "leases_checked_daily": {
    "bond 0.05 rent 0.00": {
     "liquidated_day": 103.0,
@@ -224,6 +292,74 @@
     "manager_pnl_pct": -0.1854412724564203
    }
   },
+  "leases_next_block": {
+   "bond 0.05 rent 0.00": {
+    "liquidated_day": 117.63,
+    "liquidated_block": 14846957,
+    "checked_after": 14846955,
+    "eth_then": 1863.2026904827828,
+    "depositor_vs_passive": 0.0,
+    "rent_pct": 0.0,
+    "uncovered_pct": 0.0,
+    "bond_used_pct": 0.747121459776429,
+    "manager_pnl_pct": -0.03735607298882145
+   },
+   "bond 0.05 rent 0.05": {
+    "liquidated_day": 117.63,
+    "liquidated_block": 14846913,
+    "checked_after": 14846911,
+    "eth_then": 1914.0582420997946,
+    "depositor_vs_passive": 0.013080301386699918,
+    "rent_pct": 0.013080301386699918,
+    "uncovered_pct": 0.0,
+    "bond_used_pct": 0.7337086516653458,
+    "manager_pnl_pct": -0.036685432583267216
+   },
+   "bond 0.10 rent 0.00": {
+    "liquidated_day": 118.8,
+    "liquidated_block": 14855372,
+    "checked_after": 14855370,
+    "eth_then": 1733.462956759441,
+    "depositor_vs_passive": 0.0,
+    "rent_pct": 0.0,
+    "uncovered_pct": 0.0,
+    "bond_used_pct": 0.8846056995500037,
+    "manager_pnl_pct": -0.08846056995500037
+   },
+   "bond 0.10 rent 0.05": {
+    "liquidated_day": 118.21,
+    "liquidated_block": 14851097,
+    "checked_after": 14851095,
+    "eth_then": 1780.1666897733812,
+    "depositor_vs_passive": 0.012682868068505621,
+    "rent_pct": 0.012682868068505621,
+    "uncovered_pct": 0.0,
+    "bond_used_pct": 0.8695085330066453,
+    "manager_pnl_pct": -0.08695085330066463
+   },
+   "bond 0.20 rent 0.00": {
+    "liquidated_day": 131.24,
+    "liquidated_block": 14944898,
+    "checked_after": 14944896,
+    "eth_then": 1524.6373858739355,
+    "depositor_vs_passive": 0.0,
+    "rent_pct": 0.0,
+    "uncovered_pct": 0.0,
+    "bond_used_pct": 0.9299426892809809,
+    "manager_pnl_pct": -0.1859885378561962
+   },
+   "bond 0.20 rent 0.05": {
+    "liquidated_day": 131.15,
+    "liquidated_block": 14944262,
+    "checked_after": 14944260,
+    "eth_then": 1566.7176840640907,
+    "depositor_vs_passive": 0.013455504388378253,
+    "rent_pct": 0.013455504388378253,
+    "uncovered_pct": 0.0,
+    "bond_used_pct": 0.9271772152093685,
+    "manager_pnl_pct": -0.1854354430418737
+   }
+  },
   "leases_checked_daily": {
    "bond 0.05 rent 0.00": {
     "liquidated_day": 118.0,
@@ -364,11 +500,79 @@
     "liquidated_block": null,
     "checked_after": 21391200,
     "eth_then": 3912.1272685305285,
-    "depositor_vs_passive": 0.07569101714216227,
-    "rent_pct": 0.07569101714216227,
+    "depositor_vs_passive": 0.07569101703847562,
+    "rent_pct": 0.07569101703847562,
     "uncovered_pct": 0.0,
-    "bond_used_pct": 0.7409750797397072,
-    "manager_pnl_pct": -0.14819501594794152
+    "bond_used_pct": 0.7409750793853797,
+    "manager_pnl_pct": -0.14819501587707595
+   }
+  },
+  "leases_next_block": {
+   "bond 0.05 rent 0.00": {
+    "liquidated_day": 168.67,
+    "liquidated_block": 19214459,
+    "checked_after": 19214457,
+    "eth_then": 2640.348991659409,
+    "depositor_vs_passive": 0.0,
+    "rent_pct": 0.0,
+    "uncovered_pct": 0.0,
+    "bond_used_pct": 0.8423448228209622,
+    "manager_pnl_pct": -0.04211724114104812
+   },
+   "bond 0.05 rent 0.05": {
+    "liquidated_day": 135.91,
+    "liquidated_block": 18978558,
+    "checked_after": 18978556,
+    "eth_then": 2454.7057734971986,
+    "depositor_vs_passive": 0.02113151325510939,
+    "rent_pct": 0.02113151325510939,
+    "uncovered_pct": 0.0,
+    "bond_used_pct": 0.8480495005327919,
+    "manager_pnl_pct": -0.04240247502663959
+   },
+   "bond 0.10 rent 0.00": {
+    "liquidated_day": 183.05,
+    "liquidated_block": 19317980,
+    "checked_after": 19317978,
+    "eth_then": 3252.387065593185,
+    "depositor_vs_passive": 0.0,
+    "rent_pct": 0.0,
+    "uncovered_pct": 0.0,
+    "bond_used_pct": 0.9337448804773413,
+    "manager_pnl_pct": -0.09337448804773414
+   },
+   "bond 0.10 rent 0.05": {
+    "liquidated_day": 180.39,
+    "liquidated_block": 19298817,
+    "checked_after": 19298815,
+    "eth_then": 2968.4736521346604,
+    "depositor_vs_passive": 0.029681500642552632,
+    "rent_pct": 0.029681500642552632,
+    "uncovered_pct": 0.0,
+    "bond_used_pct": 0.9248325738035241,
+    "manager_pnl_pct": -0.09248325738035239
+   },
+   "bond 0.20 rent 0.00": {
+    "liquidated_day": null,
+    "liquidated_block": null,
+    "checked_after": 21391200,
+    "eth_then": 3912.1272685305285,
+    "depositor_vs_passive": 0.0,
+    "rent_pct": 0.0,
+    "uncovered_pct": 0.0,
+    "bond_used_pct": 0.4823166989670921,
+    "manager_pnl_pct": -0.09646333979341844
+   },
+   "bond 0.20 rent 0.05": {
+    "liquidated_day": null,
+    "liquidated_block": null,
+    "checked_after": 21391200,
+    "eth_then": 3912.1272685305285,
+    "depositor_vs_passive": 0.07569101703847562,
+    "rent_pct": 0.07569101703847562,
+    "uncovered_pct": 0.0,
+    "bond_used_pct": 0.7409750793853797,
+    "manager_pnl_pct": -0.14819501587707595
    }
   },
   "leases_checked_daily": {
@@ -487,6 +691,74 @@
    "bond 0.10 rent 0.05": {
     "liquidated_day": 57.12,
     "liquidated_block": 14411288,
+    "checked_after": 14411287,
+    "eth_then": 2896.1595330813843,
+    "depositor_vs_passive": 0.007892725549270565,
+    "rent_pct": 0.007892725549270565,
+    "uncovered_pct": 0.0,
+    "bond_used_pct": 0.8979341396193411,
+    "manager_pnl_pct": -0.08979341396193405
+   },
+   "bond 0.20 rent 0.00": {
+    "liquidated_day": null,
+    "liquidated_block": null,
+    "checked_after": 17988800,
+    "eth_then": 1652.232805460764,
+    "depositor_vs_passive": 0.0,
+    "rent_pct": 0.0,
+    "uncovered_pct": 0.0,
+    "bond_used_pct": 0.0,
+    "manager_pnl_pct": 0.19815546629320574
+   },
+   "bond 0.20 rent 0.05": {
+    "liquidated_day": null,
+    "liquidated_block": null,
+    "checked_after": 17988800,
+    "eth_then": 1652.232805460764,
+    "depositor_vs_passive": 0.06753498504328377,
+    "rent_pct": 0.06753498504328377,
+    "uncovered_pct": 0.0,
+    "bond_used_pct": 0.0,
+    "manager_pnl_pct": 0.09407906834865343
+   }
+  },
+  "leases_next_block": {
+   "bond 0.05 rent 0.00": {
+    "liquidated_day": 41.3,
+    "liquidated_block": 14297370,
+    "checked_after": 14297368,
+    "eth_then": 2873.737022695006,
+    "depositor_vs_passive": 0.0,
+    "rent_pct": 0.0,
+    "uncovered_pct": 0.0,
+    "bond_used_pct": 0.7949185492753821,
+    "manager_pnl_pct": -0.03974592746376911
+   },
+   "bond 0.05 rent 0.05": {
+    "liquidated_day": 41.29,
+    "liquidated_block": 14297302,
+    "checked_after": 14297300,
+    "eth_then": 2839.6908697677823,
+    "depositor_vs_passive": 0.005620726342016023,
+    "rent_pct": 0.005620726342016023,
+    "uncovered_pct": 0.0,
+    "bond_used_pct": 0.797025076958703,
+    "manager_pnl_pct": -0.03985125384793511
+   },
+   "bond 0.10 rent 0.00": {
+    "liquidated_day": 57.28,
+    "liquidated_block": 14412436,
+    "checked_after": 14412434,
+    "eth_then": 2958.3840343764655,
+    "depositor_vs_passive": 0.0,
+    "rent_pct": 0.0,
+    "uncovered_pct": 0.0,
+    "bond_used_pct": 0.9088706417497526,
+    "manager_pnl_pct": -0.09088706417497526
+   },
+   "bond 0.10 rent 0.05": {
+    "liquidated_day": 57.12,
+    "liquidated_block": 14411289,
     "checked_after": 14411287,
     "eth_then": 2896.1595330813843,
     "depositor_vs_passive": 0.007892725549270565,

@@ -39,8 +39,15 @@ def series(rows):
     return out
 
 
-def replay(days, bond_pct, rent):
+class Missing(Exception):
+    """The replay needs a sample the cache does not have yet."""
+
+
+def replay(days, bond_pct, rent, lag=False):
+    """With lag, a lease that fails is closed at the next block, as the hook does since a failure
+    must also show at the clamped price, which only catches up when the next block opens."""
     d0 = days[0]
+    by_block = {d["block"]: d for d in days}
     units = d0["held"] / (2 * d0["s"])  # the capital, as full-range units worth one share
     bond = bond_pct * d0["held"]
     paid = 0.0
@@ -50,6 +57,17 @@ def replay(days, bond_pct, rent):
         if d["held"] + bond - paid >= owed * (1 + MAINTENANCE) and d is not days[-1]:
             continue
         failed = d["held"] + bond - paid < owed * (1 + MAINTENANCE)
+        if failed and lag:
+            gap_blocks = d["block"] - prev["block"]
+            if gap_blocks > 1:
+                raise Missing(prev["block"], d["block"])
+            nxt = by_block.get(d["block"] + 1)
+            if nxt is None:
+                raise Missing(d["block"], d["block"] + 2)
+            owed_next = 2 * units * nxt["s"] + units * nxt["fees"]
+            if nxt["held"] + bond - paid >= owed_next * (1 + MAINTENANCE):
+                continue  # recovered within a block: the hook would not have closed it
+            d, owed = nxt, owed_next
         gap = max(owed + paid - d["held"], 0.0)
         uncovered = max(gap - bond, 0.0)
         return {
@@ -82,19 +100,24 @@ def refine(name, meta, rows, extra):
     """Narrows every failure to the block it happened in, fetching samples the cache lacks."""
     import fetch  # needs MAINNET_RPC_URL with archive state
 
-    for _ in range(len(STEPS) + 1):
+    for _ in range(40):
         merged = sorted({r["block"]: r for r in rows + extra}.values(), key=lambda r: r["block"])
         days = series(merged)
         wanted = set()
         for b in BONDS:
             for r in RENTS:
                 l = replay(days, b, r)
-                if not l["liquidated_block"]:
-                    continue
-                lo, hi = l["checked_after"], l["liquidated_block"]
-                step = next((s for s in STEPS if s < hi - lo), None)
-                if step:
-                    wanted.update(range(lo + step, hi, step))
+                spans = []
+                if l["liquidated_block"]:
+                    spans.append((l["checked_after"], l["liquidated_block"]))
+                try:
+                    replay(days, b, r, lag=True)
+                except Missing as m:
+                    spans.append(m.args)
+                for lo, hi in spans:
+                    step = next((s for s in STEPS if s < hi - lo), None)
+                    if step:
+                        wanted.update(range(lo + step, hi, step))
         have = {r["block"] for r in merged}
         wanted -= have
         if not wanted:
@@ -133,6 +156,7 @@ def study(path, fetching):
         "vault_vs_passive": last["held"] / owed - 1,
         "bond_needed": {f"{r:.2f}": bond_needed(daily, r) for r in RENTS},
         "leases": {f"bond {b:.2f} rent {r:.2f}": replay(days, b, r) for b in BONDS for r in RENTS},
+        "leases_next_block": {f"bond {b:.2f} rent {r:.2f}": replay(days, b, r, lag=True) for b in BONDS for r in RENTS},
         "leases_checked_daily": {f"bond {b:.2f} rent {r:.2f}": replay(daily, b, r) for b in BONDS for r in RENTS},
     }
 
@@ -155,9 +179,10 @@ def main():
         for k, l in r["leases"].items():
             daily = r["leases_checked_daily"][k]
             when = f"liquidated day {l['liquidated_day']:7.2f}" if l["liquidated_day"] is not None else "never liquidated  "
+            nb = r["leases_next_block"][k]
             print(f"  {k}: {when}  depositors vs passive {pct(l['depositor_vs_passive'])}  "
-                  f"uncovered {pct(l['uncovered_pct'])} (daily check {pct(daily['uncovered_pct'])})  "
-                  f"manager {pct(l['manager_pnl_pct'])}")
+                  f"uncovered {pct(l['uncovered_pct'])} (next block {pct(nb['uncovered_pct'])}, "
+                  f"daily check {pct(daily['uncovered_pct'])})  manager {pct(l['manager_pnl_pct'])}")
 
 
 if __name__ == "__main__":

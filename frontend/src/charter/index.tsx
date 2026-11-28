@@ -375,7 +375,7 @@ function Overview() {
             <span>03</span>
             <p>
               <b>Settle against passive.</b> The hook checks each swap. A low
-              bond liquidates the manager in that swap and returns capital to
+              bond liquidates the manager inside a swap and returns capital to
               passive.
             </p>
           </li>
@@ -1160,8 +1160,8 @@ function Manager() {
           </div>
           <p className="c-small">
             Estimated from the hook&apos;s own liquidation test, holding fees
-            and rent at today&apos;s values. A swap past either bound would
-            liquidate the lease inside that swap.
+            and rent at today&apos;s values. A price past either bound would
+            liquidate the lease in that swap or at the next block.
           </p>
           <button
             className="c-primary"

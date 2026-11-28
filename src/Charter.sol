@@ -299,7 +299,7 @@ contract Charter is BaseHook, IUnlockCallback, ERC20 {
     /// this covers a lease whose bond was eaten by rent while nobody traded. Anyone can call it.
     function liquidate(uint256 slot) external {
         if (_leases[slot].manager == address(0)) revert NoLease();
-        if (!_underwater(slot, _spot())) revert Healthy();
+        if (!_underwater(slot, _spot()) || !_underwater(slot, settlementSqrtPrice())) revert Healthy();
         _unlock(Action.Liquidate, abi.encode(slot));
     }
 

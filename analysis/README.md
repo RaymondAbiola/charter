@@ -67,6 +67,7 @@ At the minimum 5% bond and 0% rent:
 "Vault vs passive" uses Charter's benchmark, which leaves fees uninvested, so it differs slightly from the study above. Manager results are a share of the leased capital.
 
 - **Nothing was uncovered in any of the 24 cases** (bonds of 5, 10 and 20%, rent of 0 and 5%). Checked only once a day, the same leases leave up to 2.65% uncovered, and a bigger bond can leave more because the lease survives into a larger daily move.
+- **Closing one block late changes nothing.** The hook closes a lease only when it also fails at the clamped price, so a crash bigger than the clamp is closed at the next block. Replayed that way, with the next block fetched for every failure, nothing was uncovered either. A failure that recovered within that block is left open, as the hook would leave it.
 - **Bond needed to stay open for the whole period:** Charm 36.2%, G-UNI 62.8%, 0x381e 15.0%, 0x5763 16.9% (0% rent).
 - **0x5763 with a 20% bond** is never liquidated: the manager ends +19.82% of the capital ahead and depositors get passive.
 - **At 5% rent**, depositors end 0.56 to 2.11 points ahead of passive at the minimum bond.

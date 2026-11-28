@@ -59,8 +59,9 @@ contract AttacksTest is Fixture {
         assertLt(_wealth(bob), before, "wash trading costs the manager");
     }
 
-    /// A large depositor pushes the price to trip the liquidation check, hoping settlement moves
-    /// part of the bond to depositors, then pushes back. Settlement is clamped, so it does not pay.
+    /// A large depositor pushes the price to try to force a liquidation that moves part of the bond
+    /// to depositors, then pushes back. The lease is healthy at the clamped price, so nothing closes
+    /// and the push only costs fees.
     function test_aDepositorCannotProfitFromForcingALiquidation() public {
         vm.prank(carol);
         charter.deposit(4000e18, type(uint256).max, type(uint256).max, carol);
@@ -68,9 +69,23 @@ contract AttacksTest is Fixture {
         _nextBlock();
         uint256 before = _wealth(carol);
         _swapAs(carol, true, -1500e18);
-        assertEq(charter.lease(0).manager, address(0), "forced out");
+        assertEq(charter.lease(0).manager, bob, "not forced out");
         _swapAs(carol, false, -1500e18);
-        assertLt(_wealth(carol), before, "the push costs more than any bond it moves");
+        assertLt(_wealth(carol), before, "the push only costs the pusher");
+    }
+
+    /// A rival pushes the price within one block to trip the health check on a lease that is healthy
+    /// at the block's opening price, hoping to take the slot cheaply. The lease must be underwater at
+    /// the clamped settlement price too, so a push alone cannot evict it.
+    function test_aPushCannotEvictALeaseHealthyAtTheSettlementPrice() public {
+        vm.prank(carol);
+        charter.deposit(4000e18, type(uint256).max, type(uint256).max, carol);
+        _open(-600, 600, 1);
+        _nextBlock();
+        _swapAs(mallory, true, -1500e18);
+        assertEq(charter.lease(0).manager, bob, "still leased after the push");
+        _swapAs(mallory, false, -1500e18);
+        assertEq(charter.lease(0).manager, bob, "and after the push back");
     }
 
     /// The manager pushes the price so his leased capital looks cheaper when rent is charged.

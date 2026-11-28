@@ -54,7 +54,9 @@ library RiskLogic {
             if (_guarded(b, l, g, sp, tick)) continue;
             (bool under, LeaseMath.Account memory a, uint256 spare) = _assess(b, l, env, slot, sp, p.maintenanceBps);
             if (under) {
-                _close(b, l, env, slot, p.settleSqrt);
+                // a push can sink spot inside one block, so it must also fail at the clamped price
+                (bool settled,,) = _assess(b, l, env, slot, p.settleSqrt, p.maintenanceBps);
+                if (settled) _close(b, l, env, slot, p.settleSqrt);
                 delete guards[slot];
             } else {
                 _arm(b, l, g, a, sp, spare);
