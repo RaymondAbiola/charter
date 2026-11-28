@@ -19,23 +19,29 @@ import {Charter} from "../src/Charter.sol";
 
 /// Deploys Charter on a tUSDC/tWETH pool.
 ///   local:   anvil, then forge script script/Deploy.s.sol --rpc-url http://127.0.0.1:8545 --broadcast --private-key <anvil key>
-///   testnet: POOL_MANAGER=0x00B036B58a818B1BC34d502D3fE730Db729e62AC forge script script/Deploy.s.sol \
+///   testnet: forge script script/Deploy.s.sol \
 ///            --rpc-url unichain_sepolia --broadcast --account <keystore name>
 contract Deploy is Script {
     address constant CREATE2_DEPLOYER = 0x4e59b44847b379578588920cA78FbF26c0B4956C;
     int24 constant SPACING = 60;
     uint256 constant ETH_PRICE = 3000;
+    address constant UNICHAIN_SEPOLIA_PM = 0x00B036B58a818B1BC34d502D3fE730Db729e62AC;
 
     function run() external {
-        address pmAddr = vm.envOr("POOL_MANAGER", address(0));
+        // Uniswap's own PoolManager on Unichain Sepolia; anywhere else a fresh one unless told
+        address pmAddr = vm.envOr("POOL_MANAGER", block.chainid == 1301 ? UNICHAIN_SEPOLIA_PM : address(0));
 
         vm.startBroadcast();
         // with --account, msg.sender is Foundry's placeholder; ask who is actually broadcasting
         (, address me,) = vm.readCallers();
         IPoolManager pm = pmAddr == address(0) ? IPoolManager(address(new PoolManager(me))) : IPoolManager(pmAddr);
 
-        MockERC20 usdc = new MockERC20("Charter test USDC", "tUSDC", 6);
         MockERC20 weth = new MockERC20("Charter test WETH", "tWETH", 18);
+        MockERC20 usdc = new MockERC20("Charter test USDC", "tUSDC", 6);
+        // keep tUSDC as currency1, so bonds and every value are in the stable token
+        while (address(usdc) < address(weth)) {
+            usdc = new MockERC20("Charter test USDC", "tUSDC", 6);
+        }
         (Currency c0, Currency c1) = address(usdc) < address(weth)
             ? (Currency.wrap(address(usdc)), Currency.wrap(address(weth)))
             : (Currency.wrap(address(weth)), Currency.wrap(address(usdc)));
