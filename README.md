@@ -12,7 +12,7 @@ Replayed block by block through Charter's rules, three real mainnet vaults that 
 | --- | --- |
 | Live app | [charter-lease.vercel.app](https://charter-lease.vercel.app), reading and writing the deployed contracts |
 | Theme | UHI-11, Active Management and Curated Liquidity |
-| Network | Unichain Sepolia, hook [`0x47c2652A9AD7704A7eDbe8A276F213b59e51e0C0`](https://sepolia.uniscan.xyz/address/0x47c2652A9AD7704A7eDbe8A276F213b59e51e0C0), verified |
+| Network | Unichain Sepolia, hook [`0x0E7639C1B56FdF7Df46E8a0aD0B680737FF7E0c0`](https://sepolia.uniscan.xyz/address/0x0E7639C1B56FdF7Df46E8a0aD0B680737FF7E0c0), verified |
 | Contracts | One hook plus four delegatecall libraries, every one under the 24 KB limit |
 | Tests | 130 tests, including 5 invariants, 8 attack scenarios and a twin-pool benchmark; 98.9% line coverage |
 | Frontend | Next.js app wired to the live contracts, with read-only and fork-based browser tests ([`frontend/`](frontend/)) |
@@ -267,18 +267,22 @@ No callback changes a swap's amounts. A trader pays exactly what they would pay 
 
 ## Live on Unichain Sepolia
 
-All contracts are verified on [Uniscan](https://sepolia.uniscan.xyz). The pool is tWETH / tUSDC with a 0.30% fee and 60-tick spacing, opened at 3,000 tUSDC per tWETH. Both tokens are open-mint test tokens deployed for this pool.
+All contracts, including the four libraries the hook calls, are verified on [Uniscan](https://sepolia.uniscan.xyz), [Blockscout](https://unichain-sepolia.blockscout.com) and [Sourcify](https://sourcify.dev). The pool is tWETH / tUSDC with a 0.30% fee and 60-tick spacing, opened at 3,000 tUSDC per tWETH. Both tokens are open-mint test tokens deployed for this pool.
 
 | Contract | Address |
 | --- | --- |
-| Charter hook and LP token | [`0x47c2652A9AD7704A7eDbe8A276F213b59e51e0C0`](https://sepolia.uniscan.xyz/address/0x47c2652A9AD7704A7eDbe8A276F213b59e51e0C0) |
-| tWETH (currency0, 18 decimals) | [`0x54A2CbC2947E3Ec15F1B8eDc3A25D61d070ae668`](https://sepolia.uniscan.xyz/address/0x54A2CbC2947E3Ec15F1B8eDc3A25D61d070ae668) |
-| tUSDC (currency1, 6 decimals) | [`0xd508662f90226b081E749CB699658A7034721E0c`](https://sepolia.uniscan.xyz/address/0xd508662f90226b081E749CB699658A7034721E0c) |
-| PoolSwapTest router | [`0xD873f0eb417d26d862963884CC0fC301938Ab2a9`](https://sepolia.uniscan.xyz/address/0xD873f0eb417d26d862963884CC0fC301938Ab2a9) |
-| PoolModifyLiquidityTest router | [`0x82c079e598bb0fEbb59777FdCBd5030EE97409DF`](https://sepolia.uniscan.xyz/address/0x82c079e598bb0fEbb59777FdCBd5030EE97409DF) |
+| Charter hook and LP token | [`0x0E7639C1B56FdF7Df46E8a0aD0B680737FF7E0c0`](https://sepolia.uniscan.xyz/address/0x0E7639C1B56FdF7Df46E8a0aD0B680737FF7E0c0) |
+| tWETH (currency0, 18 decimals) | [`0xf1c4130ea595FDCE514271432261348b55D345e2`](https://sepolia.uniscan.xyz/address/0xf1c4130ea595FDCE514271432261348b55D345e2) |
+| tUSDC (currency1, 6 decimals) | [`0xf2ECf9855Ff819C320c5BA9A010890FdaC5Ea605`](https://sepolia.uniscan.xyz/address/0xf2ECf9855Ff819C320c5BA9A010890FdaC5Ea605) |
+| PoolSwapTest router | [`0xD387b9d5d7F86A6201Db0Bdc081d19B9c0349Ba2`](https://sepolia.uniscan.xyz/address/0xD387b9d5d7F86A6201Db0Bdc081d19B9c0349Ba2) |
+| PoolModifyLiquidityTest router | [`0x8Bd099297539C1a678127F675a7f95D330523446`](https://sepolia.uniscan.xyz/address/0x8Bd099297539C1a678127F675a7f95D330523446) |
 | Uniswap v4 PoolManager | [`0x00B036B58a818B1BC34d502D3fE730Db729e62AC`](https://sepolia.uniscan.xyz/address/0x00B036B58a818B1BC34d502D3fE730Db729e62AC) |
+| `LeaseLogic` library | [`0xD9A8796F401B1fA251c6ce14A96aF424a6a601df`](https://sepolia.uniscan.xyz/address/0xD9A8796F401B1fA251c6ce14A96aF424a6a601df) |
+| `RiskLogic` library | [`0xD96436c0a6739C5fcFE21cAF9e7C93b5B0422A4E`](https://sepolia.uniscan.xyz/address/0xD96436c0a6739C5fcFE21cAF9e7C93b5B0422A4E) |
+| `VaultLogic` library | [`0x6648fea2185236d2315CC84E8c2ec6451b9B03c0`](https://sepolia.uniscan.xyz/address/0x6648fea2185236d2315CC84E8c2ec6451b9B03c0) |
+| `ViewLogic` library | [`0x5d1B72E68CC6Abb18a634ea256a316f46D333081`](https://sepolia.uniscan.xyz/address/0x5d1B72E68CC6Abb18a634ea256a316f46D333081) |
 
-Pool ID: `0x19bc8b1b1392beb47d523abcd4db7f9e4ee097c862833bd2c8996f3bb9f4ffa7`
+Pool ID: `0x8bca3974e03dd2863d00ef547ae917e578c596c620207b3a9daec47673e9b3d6`
 
 At deployment, [`script/Seed.s.sol`](script/Seed.s.sol) set up the following:
 - outside liquidity
@@ -289,7 +293,7 @@ At deployment, [`script/Seed.s.sol`](script/Seed.s.sol) set up the following:
 
 ### Use the app
 
-The app at [charter-lease.vercel.app](https://charter-lease.vercel.app), built from [`frontend/`](frontend/), runs against these contracts. Connect a browser wallet with a little Unichain Sepolia ETH for gas, then mint test tokens from the footer. From there you can deposit, open a lease, bid, activate a takeover, rebalance, top up a bond or exit, and watch every number update from the chain. See [`frontend/README.md`](frontend/README.md).
+The app at [charter-lease.vercel.app](https://charter-lease.vercel.app), built from [`frontend/`](frontend/), runs against these contracts. Connect a browser wallet with a little Unichain Sepolia ETH for gas, then mint test tokens with **Get test tokens** in the header. From there you can deposit, open a lease, bid, activate a takeover, rebalance, top up a bond or exit, and watch every number update from the chain. See [`frontend/README.md`](frontend/README.md).
 
 ### Move the price yourself
 
@@ -306,10 +310,10 @@ Without the repo, trade through the deployed `PoolSwapTest` router directly. Sel
 
 ```bash
 RPC=https://unichain-sepolia-rpc.publicnode.com
-TWETH=0x54A2CbC2947E3Ec15F1B8eDc3A25D61d070ae668
-TUSDC=0xd508662f90226b081E749CB699658A7034721E0c
-HOOK=0x47c2652A9AD7704A7eDbe8A276F213b59e51e0C0
-ROUTER=0xD873f0eb417d26d862963884CC0fC301938Ab2a9
+TWETH=0xf1c4130ea595FDCE514271432261348b55D345e2
+TUSDC=0xf2ECf9855Ff819C320c5BA9A010890FdaC5Ea605
+HOOK=0x0E7639C1B56FdF7Df46E8a0aD0B680737FF7E0c0
+ROUTER=0xD387b9d5d7F86A6201Db0Bdc081d19B9c0349Ba2
 
 cast send $TWETH "mint(address,uint256)" <your address> 10ether --rpc-url $RPC --account <keystore>
 cast send $TWETH "approve(address,uint256)" $ROUTER $(cast max-uint) --rpc-url $RPC --account <keystore>
