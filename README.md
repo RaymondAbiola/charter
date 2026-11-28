@@ -2,11 +2,11 @@
 
 **Managers rent your liquidity. You are owed what passive would have earned, plus rent.**
 
-Charter is a Uniswap v4 hook that turns active liquidity management into a lease. Depositor capital sits in a real full-range position by default. A manager who wants to run some of it bids rent, posts a bond and takes a slice of that capital to place wherever they like in the same pool. Whatever the market does, the manager owes depositors what that capital would have earned had it stayed passive, plus the rent they bid. The hook checks every lease inside every swap and closes any that can no longer pay, in that same swap.
+Charter is a Uniswap v4 hook that turns active liquidity management into a lease. Depositor capital sits in a real full-range position by default. A manager who wants to run some of it bids rent, posts a bond and takes a slice of that capital to place wherever they like in the same pool. Whatever the market does, the manager owes depositors what that capital would have earned had it stayed passive, plus the rent they bid. The hook checks every lease inside every swap and closes any that can no longer pay, in that swap or the first swap of the next block. A price pushed inside one block closes nothing.
 
 Depositors get the passive return without having to judge who is skilled. Managers get capital without having to raise it, and keep everything they earn above the benchmark. The bond, not the depositor, carries the manager's risk.
 
-Replayed block by block through Charter's rules, three real mainnet vaults that left their depositors 12 to 14 points behind a passive LP would have left them at passive, with the managers' bonds covering every shortfall.
+Replayed block by block through Charter's rules, three real mainnet vaults that cost their depositors 12 to 14 points against a passive LP would instead have cost their managers 3.7 to 4.2% of the capital from their bonds, closing them out within six months. No shortfall outran a bond.
 
 | | |
 | --- | --- |
@@ -14,7 +14,7 @@ Replayed block by block through Charter's rules, three real mainnet vaults that 
 | Theme | UHI-11, Active Management and Curated Liquidity |
 | Network | Unichain Sepolia, hook [`0x47c2652A9AD7704A7eDbe8A276F213b59e51e0C0`](https://sepolia.uniscan.xyz/address/0x47c2652A9AD7704A7eDbe8A276F213b59e51e0C0), verified |
 | Contracts | One hook plus four delegatecall libraries, every one under the 24 KB limit |
-| Tests | 130 tests, including 5 invariants, 7 attack scenarios and a twin-pool benchmark; 98.6% line coverage |
+| Tests | 130 tests, including 5 invariants, 8 attack scenarios and a twin-pool benchmark; 98.9% line coverage |
 | Frontend | Next.js app wired to the live contracts, with read-only and fork-based browser tests ([`frontend/`](frontend/)) |
 | Evidence | A study of four real mainnet vaults that sets the design, and a block-level replay of the same vaults as Charter leases ([`analysis/`](analysis/)) |
 
@@ -43,6 +43,8 @@ So Charter does not try to measure managers. It transfers the risk to them. A ma
 
 We replayed each vault's actual holdings as one Charter lease under the hook's settlement rules. The manager runs the vault's real positions with the depositors' capital, owes the full-range result plus rent, and posts the minimum 5% bond, in WETH as the hook requires on these pools. The daily samples show only the day a lease fails, so each failure was narrowed to the exact block from archive state ([`analysis/backtest.py`](analysis/backtest.py)).
 
+A lease closed in time leaves depositors at passive by construction. What the replay tests is whether the bond is enough to close it in time, and what the managers would have paid instead.
+
 | Vault | Depositors, as they were | Depositors, as a Charter lease | Lease closed | Manager's loss |
 | --- | --- | --- | --- | --- |
 | Charm Alpha Vault | -12.3% | Passive | Day 103 | 3.9% of the capital |
@@ -52,7 +54,7 @@ We replayed each vault's actual holdings as one Charter lease under the hook's s
 
 Returns are against passive, at 0% rent. The first column uses Charter's benchmark, which leaves fees uninvested, so it differs from the study table by up to 0.4 points. At 5% rent, depositors would have ended 0.6 to 2.1 points ahead of passive.
 
-- **The bond covered every shortfall.** Across all 24 cases tested (bonds of 5, 10 and 20%, rent of 0 and 5%), no depositor capital was left uncovered. Checked once a day instead, the same leases would have left up to 2.65% uncovered. Closing a failing lease in the block it fails is what makes the bond enough.
+- **The bond covered every shortfall.** Across all 24 cases tested (bonds of 5, 10 and 20%, rent of 0 and 5%), no depositor capital was left uncovered. Checked once a day instead, the same leases would have left up to 2.65% uncovered. Checking every block is what makes the bond enough, and closing one block later, as the hook does when a crash outruns the clamp, still left nothing uncovered.
 - **The losing ranges would not have lasted.** To keep running through the whole period, Charm's manager would have needed a bond of 36% of the capital, G-UNI's 63% and `0x381e`'s 15%. Under Charter, the cost of those ranges falls on whoever chose them.
 - **Depositors give up the lucky upside too.** `0x5763` ended ahead by holding mostly USDC through the crash. As a Charter lease with a 20% bond, it is never liquidated and the manager ends 19.8% of the capital ahead while depositors get passive. With the minimum 5% bond, it was closed on day 41, before the gain came. Charter trades the upside of a lucky range for protection from an unlucky one.
 
@@ -82,7 +84,7 @@ flowchart LR
     S[Every swap] --> H{afterSwap}
     H -- accrue passive debt --> V
     H -- check each lease --> L1
-    L1 -- underwater, closed in the same swap --> V
+    L1 -- "underwater at spot and at the clamped price, closed" --> V
 ```
 
 **Depositors** call `deposit` and receive Charter LP shares, an ERC-20 claim on a slice of everything the vault owns. That covers the passive position, every leased unit owed back, unpaid fee debt and rent due. `withdraw` pays out that slice. If the passive position is too small to pay a withdrawal, the hook recalls capital from the lease paying the least rent.
@@ -104,7 +106,7 @@ The manager keeps everything the range earns beyond that. They can `rebalance` t
 `afterSwap` does two things.
 
 1. **It accrues what passive capital earned in this swap.** If the vault's capital all sat at full range, its share of the fee is known exactly. Once some of it is leased, the manager's concentrated liquidity takes fee share from everyone in the pool, so the hook prices the counterfactual: the fee those units would have earned had the leased capital stayed at full range. That is the debt.
-2. **It checks every lease.** If a lease's held value, plus its bond, less its unpaid rent, falls below what it owes plus a 1% margin, the hook closes it before the swap returns. The close only removes liquidity, never swaps, and settles at the clamped price. Any surplus goes to the manager as ERC-6909 claims and any shortfall comes from the bond. Anything the bond cannot cover is recorded on chain as `uncovered`, not hidden.
+2. **It checks every lease.** If a lease's held value, plus its bond, less its unpaid rent, falls below what it owes plus a 1% margin, at both spot and the clamped price, the hook closes it before the swap returns. A crash bigger than the clamp is caught at the next block's first swap, when the opening price has caught up. The close only removes liquidity, never swaps, and settles at the clamped price. Any surplus goes to the manager as ERC-6909 claims and any shortfall comes from the bond. Anything the bond cannot cover is recorded on chain as `uncovered`, not hidden.
 
 A full check of every lease on every swap would be expensive, so each healthy check arms a **guard**. The lease's spare equity is split into a tick band, a time horizon and a fee budget, sized so the lease stays healthy while all three hold. While they do, a swap only compares the price, the clock and the fee counters against the guard. Leaving any of them forces a full check, which re-arms the guard. A fuzz test confirms that anywhere inside the band, `liquidate` reverts with `Healthy`.
 
@@ -128,27 +130,39 @@ The exact counterfactual depends on how traders would have behaved in a differen
 | 7.9% | balanced | -3.57% | +5.89% |
 | 24.7% | balanced | -10.32% | +22.57% |
 
-The figures are errors in the fee part of the debt only; the principal owed is exact. Using the pool's real fees would undercharge the manager, and the shortfall would come out of depositors. Charter's estimate errs the other way: at a 2.1% share it charged the manager between 0.11% and 2.99% more fee than the truth, and in none of these runs less. The error grows with the manager's share, so Charter **caps managed liquidity at 5% of the pool's active liquidity**, counting every lease as in range. A fuzz test over 64 random flows and lease sizes checks the bracket holds: the pool's real fees never exceed the truth by more than 1%, and the estimate never falls short of it by more than 3%.
+The figures are errors in the fee part of the debt only; the principal owed is exact. Using the pool's real fees would undercharge the manager, and the shortfall would come out of depositors. Charter's estimate errs the other way: at a 2.1% share it charged the manager between 0.11% and 2.99% more fee than the truth, and in none of these runs less. It can undercharge slightly: over 1,000 random flows and lease sizes the worst was 0.22% of the fee, and a fuzz test fails if it ever falls more than 0.25% short, or if the pool's real fees exceed the truth by more than 1%. The error grows with the manager's share, so Charter **caps managed liquidity at 5% of the pool's active liquidity**, counting every lease as in range. The cap protects both sides: it keeps the small undercharge, which depositors would bear, and the larger overcharge, which the manager bears, both within a few percent.
+
+The cap also limits how much capital Charter can lease. A concentrated range holds more liquidity per dollar, so the narrower the range, the less capital fits under 5%. On the two mainnet USDC/WETH pools, for all leases together:
+
+| Manager's range | Liquidity per dollar vs full range | Leasable capital, 0.05% pool | Leasable capital, 0.30% pool |
+| --- | --- | --- | --- |
+| ±5% | 41.5x | $129k | $231k |
+| ±10% | 21.5x | $250k | $445k |
+| ±25% | 9.5x | $566k | $1.0M |
+| ±50% | 5.4x | $984k | $1.8M |
+
+Read at block 26,516,097 (November 2026, ETH at $1,645), from each pool's active liquidity. Deposits beyond that stay passive. The cap is a deploy parameter: a higher one leases more and widens the estimate's error, which the twin table shows growing mostly against the manager.
 
 ### Liquidating inside a swap, with no oracle
 
 The only price Charter trusts is the pool's own, and the pool's price can be pushed within a block. Two rules make a push unprofitable:
 
-- **Settlement uses a clamped price.** Rent, withdrawals and liquidations are valued at spot, clamped so that its square root stays within 1% of the block's opening value, about 2% in price. A push can trip a liquidation, but it can move what the bond pays by no more than the clamp.
+- **A push cannot close a lease.** Rent, withdrawals and liquidations are valued at spot, clamped so that its square root stays within 1% of the block's opening value, about 2% in price. A lease is closed only when it fails at both spot and the clamped price, so a push inside one block cannot evict a lease that is healthy at the block's opening price, or hand its slot to a rival. A real crash closes the lease at the next block, once the opening price has caught up. Replayed block by block on the four mainnet vaults, that one-block wait left nothing uncovered.
 - **Debt is valued at the same clamped price as the holdings.** An early version took the debt's token mix at spot, which let a push inflate the debt and move bond to depositors. Testing caught it before deployment.
 
-Six attack tests in [`test/Attacks.t.sol`](test/Attacks.t.sol) judge each attack by the attacker's own profit at a fixed reference price, and every one loses:
+Seven attack tests in [`test/Attacks.t.sol`](test/Attacks.t.sol) judge each attack by the attacker's own profit at a fixed reference price, or by whether it closes a healthy lease, and every one fails:
 
 | Attack | Result |
 | --- | --- |
 | Manager wash-trades through their own range to farm fees | Loses: the fees paid go to other LPs and into the debt |
-| Large depositor pushes the price to force a liquidation, then pushes back | Loses: settlement is clamped, so the push costs more than any bond it moves |
+| Large depositor pushes the price to force a liquidation, then pushes back | Nothing closes, because the lease is healthy at the clamped price; the push only costs fees |
+| Rival pushes the price to evict a healthy lease and take its slot | Fails: the lease is still open after the push and after the push back |
 | Manager pushes the price so their capital looks cheaper when rent is charged | Saving stays under 3% of the rent, and the push costs more |
 | Depositor pushes the price before withdrawing while a lease owes fee debt | Worse off than withdrawing honestly |
 | Outsider sandwiches a manager's rebalance | Depositors keep what they are owed; the sandwich loses |
 | Price games around a deposit while leases are open | Attacker loses; existing depositors are not diluted |
 
-A seventh, sandwiching a forced liquidation, lives in [`test/Liquidation.t.sol`](test/Liquidation.t.sol) and also loses.
+An eighth, sandwiching a forced liquidation, lives in [`test/Liquidation.t.sol`](test/Liquidation.t.sol): it closes nothing and also loses.
 
 ### Exact rent
 
@@ -204,6 +218,8 @@ forge test --match-path test/Twin.t.sol -vv # the twin-pool table above
 forge coverage --ir-minimum --report summary --no-match-coverage "(^test|^script|^lib/)"
 ```
 
+[GitHub Actions](.github/workflows/ci.yml) runs the build with contract sizes, every test and coverage on each push, along with the frontend's lint, type check, unit tests and build.
+
 - **Invariants** ([`test/invariant/`](test/invariant/)): four actors take 13 kinds of action, including targeted bids at occupied slots, 128 calls deep. After every call, five properties must hold:
   1. the PoolManager claims the hook holds equal its books
   2. vault totals equal the sum over leases
@@ -216,7 +232,7 @@ forge coverage --ir-minimum --report summary --no-match-coverage "(^test|^script
 - **Twin pool:** the passive benchmark against a real counterfactual, plus a fuzz test of the bracket.
 - **Guard soundness:** a fuzz test that a lease inside its armed band is never liquidatable.
 - **Regressions:** the bugs found in review have tests that fail on the old code.
-- **Coverage:** 98.6% of lines, 96.7% of statements, 99.2% of functions and 76.3% of branches across `src/`.
+- **Coverage:** 98.9% of lines, 97.0% of statements, 99.2% of functions and 77.1% of branches across `src/`.
 - **Static analysis:** `slither . --filter-paths "lib/|test/|script/" --exclude-informational --exclude-optimization` reports 42 Low and Medium findings and no High. We reviewed each one. They are fields deliberately ignored from `getSlot0`, view functions that return a library call directly, locals that start at zero on purpose, ERC-6909 transfers (which revert rather than return false), events emitted after calls to the PoolManager, and intended timestamp checks. None is a bug.
 - **No admin.** Charter has no owner, no upgrade path and no pause. Every parameter is immutable from deployment. Nobody can change the terms a depositor or manager signed up to, at the cost of having no emergency brake.
 
@@ -230,7 +246,7 @@ Identity never comes from a hook callback's `sender`, which inside a hook is the
 | --- | --- |
 | `beforeInitialize` | Binds the hook to the one pool it was configured for, and rejects any other pool or a second initialization. |
 | `beforeSwap` | Records the block's opening price, snapshots the pool's fee growth in transient storage, and returns the 0.30% fee as an override, so the fee the hook prices debt with is exactly the fee the pool charged. |
-| `afterSwap` | Accrues the passive benchmark, then checks every lease and liquidates any that is underwater, in the same swap. |
+| `afterSwap` | Accrues the passive benchmark, then checks every lease and liquidates any that is underwater at both spot and the clamped price. |
 
 No callback changes a swap's amounts. A trader pays exactly what they would pay in a plain 0.30% pool.
 
@@ -242,7 +258,7 @@ No callback changes a swap's amounts. A trader pays exactly what they would pay 
 | Minimum bond | 5% of the leased value | First-loss capital ahead of depositors. A bigger bond widens the guard band and survives bigger moves; a single gap swap can still exceed it (see limits) |
 | Maintenance margin | 1% of what is owed | Closes a lease while it still has equity, so the gap between spot and the settlement price is paid from the bond |
 | Settlement clamp | 1% of the square-root price, about 2% in price | Bounds what a same-block push can do to any valuation |
-| Share cap | 5% of active liquidity | Keeps the passive estimate within a few percent of the truth (see the twin-pool table) |
+| Share cap | 5% of active liquidity | Keeps the passive estimate within a few percent of the truth (see the twin-pool table); limits leasable capital to the amounts in the capacity table |
 | Minimum raise | 5% of the higher rate | Stops one-wei bid griefing |
 | Takeover delay | 5 minutes | Gives the incumbent time to respond and stops timing a takeover against a push |
 | Pool fee | 0.30% | |
@@ -318,13 +334,14 @@ Without `POOL_MANAGER` set, `Deploy.s.sol` also deploys a fresh PoolManager, whi
 
 ## Honest limits
 
-- **Rent depends on managers having an edge.** The study found market-making skill close to passive for all four vaults. If no manager can beat the benchmark, nobody bids, and Charter is simply a passive full-range vault. Depositors lose nothing against passive by finding out. Charter is the safe way to learn whether a manager is worth paying, not a promise that one is.
-- **One swap can outrun the bond.** A single swap far past a lease's range can leave a shortfall bigger than its bond. Depositors share it pro rata, because the vault simply holds less, so every share is worth slightly less and no depositor is singled out. The running total is public as `uncovered()`. A test shows it happening rather than pretending it cannot. The bond and the 1% margin absorb ordinary moves; how often a gap outruns them depends on the manager's range and on the market. In the block-level replay of the four mainnet vaults, it did not happen once.
+- **Rent depends on managers having an edge.** The study found market-making skill close to passive for all four vaults. If no manager can beat the benchmark, nobody bids, and Charter is simply a passive full-range vault. Depositors lose nothing against passive by finding out. Charter is the safe way to learn whether a manager is worth paying, not a promise that one is. The natural bidder is a market maker that hedges its range's price exposure elsewhere, on a centralised exchange for example, so its result against the debt is its fees minus loss-versus-rebalancing, above what full-range capital earns. Run hedged, the four studied vaults would have been 1.2 to 2.5 points behind that, so none of them would have paid rent and their depositors would simply have stayed passive. We have not shown a strategy that would bid.
+- **One block can outrun the bond.** A move far past a lease's range within one block can leave a shortfall bigger than its bond by the time the lease closes at the next block. Depositors share it pro rata, because the vault simply holds less, so every share is worth slightly less and no depositor is singled out. The running total is public as `uncovered()`. A test shows it happening rather than pretending it cannot. The bond and the 1% margin absorb ordinary moves; how often a gap outruns them depends on the manager's range and on the market. In the block-level replay of the four mainnet vaults, it did not happen once.
 - **The passive benchmark is an estimate.** It sits within a few percent of the truth on the fee part, at the capped share, and leans toward the depositor.
 - **The share cap is checked when a lease is placed, rebalanced or taken over,** not as other LPs come and go. If outside liquidity leaves, a lease can end up above 5% until its next change. In the twin tests, a larger share pushed the estimate's error further toward overcharging the manager, not toward depositors: +5.89% at a 7.9% share and +22.57% at 24.7%. So the cost of a breach falls mainly on the manager, though the tests do not cover every flow at those sizes.
 - **Settlement trusts the block's opening price.** Within a block, valuations are clamped to it. Across blocks, Charter trusts the pool's price like any onchain LP position does, and has no external oracle.
 - **No native ETH.** The pool uses ERC-20 tokens; a WETH wrapper would be a small addition.
 - **A static-fee pool would work too.** Nothing in the design needs a dynamic fee; the hook only needs to know the fee. A static-fee deployment would be a small change to the pool key and the bind check.
+- **Some upkeep needs a caller.** Swaps run every check, but four calls are left to anyone: `repassivate` puts capital freed by a liquidation or exit back at full range, `activate` settles a ready takeover, `collectRent` moves rent from the bond, and `liquidate` closes a lease whose bond rent has eaten while nobody trades. Until someone calls `repassivate`, freed capital sits idle and earns no fees. A keeper could run all four; this build does not include one. Withdrawals that need a recall wait for a quiet price, which the first transaction of any block always has, so stalling them would mean moving the price first in every block.
 - **Partner integrations:** none. Charter is built on Uniswap v4 and deployed on Unichain only.
 
 ## Prior art
@@ -337,6 +354,7 @@ Without `POOL_MANAGER` set, `Deploy.s.sol` also deploys a fresh PoolManager, whi
 | Scored curators (Proving Ground, UHI-7) | A curator's shadow strategy is scored to decide how much capital they may manage. Our study found such scores can flip sign with how often they are sampled, so Charter charges managers instead of scoring them. |
 | Tranche hooks (STRATUM, Unistrata, TrancheGuard and others) | A junior tranche absorbs losses passively. Charter's first-loss capital is the bond of the party choosing the risk. |
 | Leveraged LP hooks (BoostLP, ybAMM and others) | LPs borrow tokens to enlarge their own position, so the debt is in tokens. Charter's managers owe an LP-indexed benchmark, so depositors keep exposure to the pool's real return. |
+| LP lending ([Panoptic](https://panoptic.xyz/docs/faq), [InfinityPools](https://blockworks.co/news/unlimited-leverage-dex-base), [Ammalgam](https://www.theblock.co/news/defi/2026-03-13-unified-lending-trading-defi-protocol-ammalgam-launches-mainnet-vaults-393308)) | Liquidity is lent out: option buyers borrow LP positions and stream a premium from fees, traders borrow concentrated liquidity for leverage, or the pool's own reserves are lent. Lenders get their liquidity back but keep the price exposure of what they lent. A Charter manager also borrows liquidity, but must keep it in the same pool and owes back what full-range capital would have earned there, so the price exposure of the range moves to the manager. |
 
 We searched all 765 entries in the Atrium hook directory, as listed in November 2026 and including this cohort's, by name and description, and read the full description of every close match. We did not find one in which a manager runs depositor capital and owes depositors the passive LP return. The closest are in the table above.
 

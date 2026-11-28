@@ -327,7 +327,7 @@ try {
     await click(page, "Top up bond →");
     await waitText(page, /Bond topped up/);
   });
-  await step("the manager exits and capital goes back to passive", async () => {
+  await step("the manager exits and the capital goes back to depositors", async () => {
     await click(page, "Review exit →");
     await click(page, "Confirm exit");
     await waitText(page, /Lease ended|Bond coverage/);

@@ -371,7 +371,7 @@ export function useManagerForm() {
         ? "Range moved. The new position is live."
         : kind === "bond"
           ? "Bond topped up. Equity and the liquidation band are updated."
-          : "Lease ended. The capital is back in the passive position.",
+          : "Lease ended. The capital is back with depositors and returns to full range on the next repassivate call.",
     );
   };
   return {
