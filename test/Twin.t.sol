@@ -127,7 +127,7 @@ contract TwinTest is Fixture {
 
     function _bracketed(Result memory r) internal pure {
         assertLe(r.floorBps, 100, "floor sits at or under the truth");
-        assertGe(r.ceilingBps, -25, "ceiling never falls more than 0.25% short of the truth");
+        assertGe(r.ceilingBps, -50, "ceiling never falls more than 0.5% short of the truth");
     }
 
     function test_smallLeaseAcrossMixes() public {

@@ -3,6 +3,7 @@ pragma solidity ^0.8.26;
 
 import {FullMath} from "v4-core/libraries/FullMath.sol";
 import {Fixture} from "./utils/Fixture.sol";
+import {Charter} from "../src/Charter.sol";
 
 /// Each attack is judged by the attacker's own profit and loss, valued at a fixed reference price
 /// and counting tokens, claims and Charter shares at what they would redeem for.
@@ -184,5 +185,22 @@ contract AttacksTest is Fixture {
         assertLt(_wealth(carol), before, "the attacker loses");
         (a0, a1) = charter.previewWithdraw(charter.balanceOf(alice));
         assertGe(_v(a0, a1) * 1000, aliceBefore * 999, "alice is not diluted");
+    }
+
+    /// A large depositor pushes the price in one block and tries to close the lease first thing in
+    /// the next, when that block opens at the pushed price. The lease must also fail near the
+    /// opening price of the block before, which the push never reached, so nothing closes.
+    function test_aPushHeldIntoTheNextBlockCannotClose() public {
+        vm.prank(carol);
+        charter.deposit(4000e18, type(uint256).max, type(uint256).max, carol);
+        _open(-600, 600, 1);
+        _nextBlock();
+        _swapAs(carol, true, -1100e18);
+        assertEq(charter.lease(0).manager, bob, "survives the block of the push");
+        _nextBlock();
+        vm.expectRevert(Charter.Healthy.selector);
+        charter.liquidate(0);
+        _swapAs(carol, true, -1e15);
+        assertEq(charter.lease(0).manager, bob, "and the first swap of the next block");
     }
 }

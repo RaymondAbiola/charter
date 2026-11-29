@@ -238,4 +238,40 @@ contract AuctionTest is Fixture {
         charter.activate(0);
         assertEq(charter.lease(0).manager, carol);
     }
+
+    // ------------------------------------------------------------------ size-aware bidding
+
+    /// A tiny bid at a higher rate pays depositors less than the lease it would replace, so it loses.
+    function test_aDustBidCannotDisplaceALargeLease() public {
+        uint256 bond = charter.minBond(1e12) + 1;
+        vm.prank(mallory);
+        vm.expectRevert(Charter.BidTooLow.selector);
+        charter.bid(0, 1e12, 52_500, bond, -1200, 1200);
+    }
+
+    /// A larger lease at a lower rate can win, because depositors earn more rent from it.
+    function test_moreRentInTotalWinsAtALowerRate() public {
+        uint256 bond = charter.minBond(2 * UNITS);
+        vm.prank(carol);
+        charter.bid(0, 2 * UNITS, 30_000, bond, -1200, 1200);
+        _ready();
+        charter.activate(0);
+        assertEq(charter.lease(0).manager, carol);
+        assertEq(charter.lease(0).rentPips, 30_000);
+        _ledger();
+    }
+
+    /// A dust lease at the highest allowed rate pays almost nothing, so any real lease outbids it.
+    function test_maxRateDustCannotLockASlot() public {
+        uint256 dustBond = charter.minBond(1e12) + 1;
+        vm.prank(mallory);
+        charter.openLease(1, 1e12, 1_000_000, dustBond, -600, 600);
+        uint256 bond = charter.minBond(UNITS);
+        vm.prank(carol);
+        charter.bid(1, UNITS, 10_000, bond, -1200, 1200);
+        _warp(AUCTION_DELAY);
+        _nextBlock();
+        charter.activate(1);
+        assertEq(charter.lease(1).manager, carol, "the real lease took the slot");
+    }
 }

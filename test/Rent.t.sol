@@ -134,11 +134,16 @@ contract RentTest is Fixture {
         assertEq(charter.idle1(), idle + due);
     }
 
-    function test_zeroRentLeasePaysNothing() public {
-        _open(0, charter.minBond(UNITS));
-        _warp(365 days);
-        assertEq(charter.rentDue(0), 0);
-        assertEq(charter.collectRent(0), 0);
+    /// Every lease pays something, and no rate can sit out of a rival's reach.
+    function test_rentMustBePositiveAndAtMostAFullYear() public {
+        uint256 bond = charter.minBond(UNITS);
+        vm.startPrank(bob);
+        vm.expectRevert(Charter.BadRent.selector);
+        charter.openLease(0, UNITS, 0, bond, -600, 600);
+        vm.expectRevert(Charter.BadRent.selector);
+        charter.openLease(0, UNITS, 1_000_001, bond, -600, 600);
+        charter.openLease(0, UNITS, 1_000_000, bond, -600, 600);
+        vm.stopPrank();
     }
 
     function test_rentScalesWithLeasedValue() public {

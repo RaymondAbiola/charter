@@ -53,7 +53,8 @@ contract Charter is BaseHook, IUnlockCallback, ERC20 {
         Bid,
         Activate,
         Cancel,
-        TopUp
+        TopUp,
+        Redeem
     }
 
     struct Config {
@@ -99,6 +100,8 @@ contract Charter is BaseHook, IUnlockCallback, ERC20 {
 
     uint64 public lastSwapBlock;
     uint160 public blockStartSqrt;
+    /// @notice The opening price of the swap block before `lastSwapBlock`.
+    uint160 public priorStartSqrt;
 
     Book internal _book;
     mapping(uint256 slot => Lease) internal _leases;
@@ -121,6 +124,7 @@ contract Charter is BaseHook, IUnlockCallback, ERC20 {
     error Healthy();
     error NotReady();
     error BidTooLow();
+    error BadRent();
     error NoBid();
     error ShareCapExceeded();
     error ZeroAmount();
@@ -281,6 +285,14 @@ contract Charter is BaseHook, IUnlockCallback, ERC20 {
         _unlock(Action.Cancel, abi.encode(slot, msg.sender));
     }
 
+    /// @notice Turn PoolManager claims into tokens. Exits, liquidations and refunds pay managers and
+    /// bidders in claims, which a wallet cannot redeem on its own, so approve this contract for the
+    /// claim id in the PoolManager first.
+    function redeem(Currency currency, uint256 amount, address to) external {
+        if (amount == 0) revert ZeroAmount();
+        _unlock(Action.Redeem, abi.encode(msg.sender, currency, amount, to));
+    }
+
     /// @notice Add token1 to your lease's bond, for more room above the maintenance margin.
     function topUpBond(uint256 slot, uint256 amount) external {
         if (_leases[slot].manager != msg.sender) revert NotManager();
@@ -299,7 +311,10 @@ contract Charter is BaseHook, IUnlockCallback, ERC20 {
     /// this covers a lease whose bond was eaten by rent while nobody traded. Anyone can call it.
     function liquidate(uint256 slot) external {
         if (_leases[slot].manager == address(0)) revert NoLease();
-        if (!_underwater(slot, _spot()) || !_underwater(slot, settlementSqrtPrice())) revert Healthy();
+        if (
+            !_underwater(slot, _spot()) || !_underwater(slot, settlementSqrtPrice())
+                || !_underwater(slot, anchorSqrtPrice())
+        ) revert Healthy();
         _unlock(Action.Liquidate, abi.encode(slot));
     }
 
@@ -372,6 +387,11 @@ contract Charter is BaseHook, IUnlockCallback, ERC20 {
         } else if (action == Action.TopUp) {
             (uint256 slot, address payer, uint256 amount) = abi.decode(args, (uint256, address, uint256));
             LeaseLogic.topUpBond(_book, _leases[slot], _guards[slot], _env(), slot, payer, amount);
+        } else if (action == Action.Redeem) {
+            (address owner, Currency c, uint256 amount, address to) =
+                abi.decode(args, (address, Currency, uint256, address));
+            poolManager.burn(owner, c.toId(), amount);
+            poolManager.take(c, to, amount);
         } else if (action == Action.Cancel) {
             (uint256 slot, address caller) = abi.decode(args, (uint256, address));
             LeaseLogic.cancelBid(_book, _bids[slot], _env(), slot, caller);
@@ -445,7 +465,12 @@ contract Charter is BaseHook, IUnlockCallback, ERC20 {
             _leases,
             _guards,
             _env(),
-            RiskLogic.Params({maxLeases: maxLeases, maintenanceBps: maintenanceBps, settleSqrt: settlementSqrtPrice()})
+            RiskLogic.Params({
+                maxLeases: maxLeases,
+                maintenanceBps: maintenanceBps,
+                settleSqrt: settlementSqrtPrice(),
+                anchorSqrt: anchorSqrtPrice()
+            })
         );
     }
 
@@ -571,6 +596,20 @@ contract Charter is BaseHook, IUnlockCallback, ERC20 {
         return spot;
     }
 
+    /// @notice Spot clamped to the opening price of the last swap block before this one. A lease
+    /// closes only if it also fails here, so a price pushed past the clamp has to survive a whole
+    /// block open to arbitrage before it can close anything.
+    function anchorSqrtPrice() public view returns (uint160) {
+        uint160 spot = _spot();
+        uint256 a = lastSwapBlock == block.number ? priorStartSqrt : blockStartSqrt;
+        if (a == 0) return spot;
+        uint256 lo = a * (10_000 - clampSqrtBps) / 10_000;
+        uint256 hi = a * (10_000 + clampSqrtBps) / 10_000;
+        if (spot < lo) return uint160(lo);
+        if (spot > hi) return uint160(hi);
+        return spot;
+    }
+
     function _spot() internal view returns (uint160 sqrtP) {
         (sqrtP,,,) = poolManager.getSlot0(poolId);
     }
@@ -598,6 +637,7 @@ contract Charter is BaseHook, IUnlockCallback, ERC20 {
     {
         uint160 sqrtP = _spot();
         if (lastSwapBlock != block.number) {
+            priorStartSqrt = blockStartSqrt;
             lastSwapBlock = uint64(block.number);
             blockStartSqrt = sqrtP;
         }

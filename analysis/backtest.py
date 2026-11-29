@@ -35,7 +35,9 @@ def series(rows):
         p = s * s
         out.append({"block": r["block"], "s": s, "eth": 1e12 / p,
                     "held": (r["a0"] * p + r["a1"]) / r["supply"],
-                    "fees": f0 / Q128 * p + f1 / Q128})
+                    "fees": f0 / Q128 * p + f1 / Q128,
+                    "a0": r["a0"] / r["supply"], "a1": r["a1"] / r["supply"],
+                    "f0": f0 / Q128, "f1": f1 / Q128})
     return out
 
 
@@ -43,9 +45,17 @@ class Missing(Exception):
     """The replay needs a sample the cache does not have yet."""
 
 
+CLAMP = 0.01  # the hook clamps sqrt prices to 1% of a block's opening value
+
+
+def _clamp(s, around):
+    return min(max(s, around * (1 - CLAMP)), around * (1 + CLAMP))
+
+
 def replay(days, bond_pct, rent, lag=False):
-    """With lag, a lease that fails is closed at the next block, as the hook does since a failure
-    must also show at the clamped price, which only catches up when the next block opens."""
+    """With lag, the hook's own rule: a lease that fails at spot closes only if it also fails at
+    spot clamped to this block's opening price and to the previous block's. A block's opening
+    price is the state the block before it left."""
     d0 = days[0]
     by_block = {d["block"]: d for d in days}
     units = d0["held"] / (2 * d0["s"])  # the capital, as full-range units worth one share
@@ -57,18 +67,28 @@ def replay(days, bond_pct, rent, lag=False):
         if d["held"] + bond - paid >= owed * (1 + MAINTENANCE) and d is not days[-1]:
             continue
         failed = d["held"] + bond - paid < owed * (1 + MAINTENANCE)
+        held = d["held"]
         if failed and lag:
-            gap_blocks = d["block"] - prev["block"]
-            if gap_blocks > 1:
+            if d["block"] - prev["block"] > 1:
                 raise Missing(prev["block"], d["block"])
-            nxt = by_block.get(d["block"] + 1)
-            if nxt is None:
-                raise Missing(d["block"], d["block"] + 2)
-            owed_next = 2 * units * nxt["s"] + units * nxt["fees"]
-            if nxt["held"] + bond - paid >= owed_next * (1 + MAINTENANCE):
-                continue  # recovered within a block: the hook would not have closed it
-            d, owed = nxt, owed_next
-        gap = max(owed + paid - d["held"], 0.0)
+            before = by_block.get(d["block"] - 2)
+            if before is None:
+                raise Missing(d["block"] - 3, d["block"])
+
+            def at(sq):
+                h = d["a0"] * sq * sq + d["a1"]
+                o = 2 * units * sq + units * (d["f0"] * sq * sq + d["f1"])
+                return h, o, h + bond - paid < o * (1 + MAINTENANCE)
+
+            settle = _clamp(d["s"], prev["s"])
+            held_s, owed_s, under_settle = at(settle)
+            under_anchor = at(_clamp(d["s"], before["s"]))[2]
+            if not (under_settle and under_anchor):
+                if by_block.get(d["block"] + 1) is None and d is not days[-1]:
+                    raise Missing(d["block"], d["block"] + 2)
+                continue  # the hook waits for the anchor to catch up
+            held, owed = held_s, owed_s  # it settles at the clamped price
+        gap = max(owed + paid - held, 0.0)
         uncovered = max(gap - bond, 0.0)
         return {
             "liquidated_day": round((d["block"] - d0["block"]) / DAY, 2) if failed else None,
@@ -80,7 +100,7 @@ def replay(days, bond_pct, rent, lag=False):
             "rent_pct": paid / owed,
             "uncovered_pct": uncovered / owed,
             "bond_used_pct": min(gap, bond) / bond,
-            "manager_pnl_pct": (d["held"] - owed - paid + uncovered) / d0["held"],
+            "manager_pnl_pct": (held - owed - paid + uncovered) / d0["held"],
         }
 
 
@@ -181,7 +201,7 @@ def main():
             when = f"liquidated day {l['liquidated_day']:7.2f}" if l["liquidated_day"] is not None else "never liquidated  "
             nb = r["leases_next_block"][k]
             print(f"  {k}: {when}  depositors vs passive {pct(l['depositor_vs_passive'])}  "
-                  f"uncovered {pct(l['uncovered_pct'])} (next block {pct(nb['uncovered_pct'])}, "
+                  f"uncovered {pct(l['uncovered_pct'])} (hook rule {pct(nb['uncovered_pct'])}, "
                   f"daily check {pct(daily['uncovered_pct'])})  manager {pct(l['manager_pnl_pct'])}")
 
 

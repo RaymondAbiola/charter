@@ -24,6 +24,8 @@ library LeaseLogic {
 
     uint256 internal constant YEAR = 365 days;
     uint256 internal constant Q128 = 1 << 128;
+    /// @notice Rent is quoted in millionths of the leased value a year, so this is 100% a year.
+    uint32 internal constant MAX_RENT_PIPS = 1_000_000;
 
     error RangeTooThin();
     error SlotTaken();
@@ -35,6 +37,7 @@ library LeaseLogic {
     error ShareCapExceeded();
     error NoBid();
     error NotReady();
+    error BadRent();
 
     event LeaseOpened(
         uint256 indexed slot,
@@ -114,6 +117,7 @@ library LeaseLogic {
         external
     {
         if (l.manager != address(0)) revert SlotTaken();
+        _checkRent(o.rentPips);
         if (o.units == 0 || o.units > b.passiveLiquidity) revert NotEnoughCapital();
         _checkRange(env, o.tickLower, o.tickUpper);
         if (o.bond < _minBond(env, o.units, r)) revert BondTooSmall();
@@ -172,17 +176,20 @@ library LeaseLogic {
         return _close(b, l, env, slot, sqrtV, value);
     }
 
-    /// @notice Bid for an occupied slot. Rent must beat both the lease and any pending bid by
-    /// `minRaiseBps`. The bond is escrowed now and the bid it replaces is refunded.
+    /// @notice Bid for an occupied slot. The rent it pays a year, rate times units, must beat both
+    /// the lease's and any pending bid's by `minRaiseBps`, so a small lease cannot displace a large
+    /// one on rate alone. The bond is escrowed now and the bid it replaces is refunded.
     function bid(Book storage b, Lease storage l, Bid storage pending, Env memory env, Rules memory r, Order memory o)
         external
     {
         if (l.manager == address(0)) revert NoLease();
+        _checkRent(o.rentPips);
         _checkRange(env, o.tickLower, o.tickUpper);
         if (o.units == 0 || o.units > l.units + b.passiveLiquidity) revert NotEnoughCapital();
         if (o.bond < _minBond(env, o.units, r)) revert BondTooSmall();
-        uint256 floor = l.rentPips > pending.rentPips ? l.rentPips : pending.rentPips;
-        if (o.rentPips <= floor || o.rentPips < floor * (10_000 + r.minRaiseBps) / 10_000) revert BidTooLow();
+        uint256 held = _roll(l.units, l.rentPips);
+        uint256 waiting = _roll(pending.units, pending.rentPips);
+        if (!_beats(_roll(o.units, o.rentPips), held > waiting ? held : waiting, r.minRaiseBps)) revert BidTooLow();
 
         env.key.currency1.settle(env.pm, o.manager, o.bond, false);
         env.pm.mint(address(this), env.key.currency1.toId(), o.bond);
@@ -215,9 +222,8 @@ library LeaseLogic {
         address to = pending.bidder;
         // the slot may have changed hands since the bid, so it has to beat whoever holds it now;
         // a bid that fails that, or no longer covers its bond, leaves the incumbent untouched
-        uint256 current = l.manager == address(0) ? 0 : l.rentPips;
-        bool outbids = current == 0
-            || (pending.rentPips > current && pending.rentPips >= current * (10_000 + r.minRaiseBps) / 10_000);
+        bool outbids = l.manager == address(0)
+            || _beats(_roll(pending.units, pending.rentPips), _roll(l.units, l.rentPips), r.minRaiseBps);
         if (!outbids || pending.bond < _minBond(env, pending.units, r)) {
             _refund(b, pending, env, slot);
             emit BidVoided(slot, to);
@@ -481,6 +487,19 @@ library LeaseLogic {
     }
 
     // ------------------------------------------------------------------ internals
+
+    /// @dev Rent a lease pays a year, up to the price of a unit: rate times units.
+    function _roll(uint128 units, uint32 rentPips) private pure returns (uint256) {
+        return uint256(units) * rentPips;
+    }
+
+    function _beats(uint256 offer, uint256 floor, uint256 minRaiseBps) private pure returns (bool) {
+        return offer > floor && offer * 10_000 >= floor * (10_000 + minRaiseBps);
+    }
+
+    function _checkRent(uint32 rentPips) private pure {
+        if (rentPips == 0 || rentPips > MAX_RENT_PIPS) revert BadRent();
+    }
 
     function _open(Book storage b, Lease storage l, Env memory env, Order memory o) private {
         if (o.fromEscrow) {

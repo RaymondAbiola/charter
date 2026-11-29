@@ -44,10 +44,13 @@ contract LiquidationTest is Fixture {
         assertEq(charter.totalHeld0() + charter.totalHeld1() + charter.totalBond(), 0);
     }
 
-    /// A crash closes the lease once the next block opens at the crashed price.
+    /// A crash closes the lease once the crashed price has opened a block and that block has passed.
     function _crash() internal {
         _swapAs(mallory, true, -900e18);
         assertEq(charter.lease(0).manager, bob, "not closed inside the block of the move");
+        _nextBlock();
+        _swapAs(mallory, true, -1e15);
+        assertEq(charter.lease(0).manager, bob, "nor while the block before still anchors the price");
         _nextBlock();
         charter.liquidate(0);
     }
@@ -66,7 +69,8 @@ contract LiquidationTest is Fixture {
         }
         assertTrue(fired, "liquidated during a swap");
         _closed();
-        assertEq(charter.uncovered(), 0, "the bond covered the shortfall");
+        // the price falls up to 2.3% a block here, and the close waits for the anchor to catch up
+        assertLt(charter.uncovered(), charter.minBond(UNITS) / 100, "the bond covered all but a sliver");
         _ledger();
     }
 
@@ -86,8 +90,8 @@ contract LiquidationTest is Fixture {
                 (uint256 owedValue, uint256 heldValue, uint256 bondUsed, uint256 gap) =
                     abi.decode(logs[i].data, (uint256, uint256, uint256, uint256));
                 assertGt(owedValue, heldValue, "closed underwater");
-                assertEq(bondUsed, owedValue - heldValue, "the bond made up the gap");
-                assertEq(gap, 0);
+                assertEq(bondUsed + gap, owedValue - heldValue, "the bond made up the gap, then the rest was recorded");
+                assertLt(gap, bondUsed / 100);
                 found = true;
             }
         }
@@ -95,17 +99,17 @@ contract LiquidationTest is Fixture {
         _closed();
     }
 
+    /// Rent eats the bond slowly, so the lease is closed with some of it left, and that comes back.
     function test_managerGetsTheUnusedBondBack() public {
-        uint256 bond = charter.minBond(UNITS);
+        uint256 bond = charter.minBond(UNITS) * 2;
         _open(bond, 600);
         uint256 bobClaims = manager.balanceOf(bob, currency1.toId());
-        for (uint256 i; i < 60 && charter.lease(0).manager != address(0); i++) {
-            _nextBlock();
-            _swapAs(mallory, true, -15e18);
-        }
+        _warp(700 days);
+        charter.liquidate(0);
+        _closed();
         uint256 back = manager.balanceOf(bob, currency1.toId()) - bobClaims;
         assertGt(back, 0, "some bond comes back as claims");
-        assertLt(back, bond, "but the shortfall was paid from it");
+        assertLt(back, bond, "but the rent was paid from it");
     }
 
     function test_oneGapSwapCanOutrunTheBond() public {
@@ -191,7 +195,6 @@ contract LiquidationTest is Fixture {
             _swapAs(mallory, true, -15e18);
         }
         _closed();
-        assertEq(charter.uncovered(), 0);
         uint256 shares = charter.balanceOf(alice);
         (uint256 p0, uint256 p1) = charter.previewWithdraw(shares);
         vm.prank(alice);

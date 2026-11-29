@@ -173,4 +173,36 @@ contract ExitTest is Fixture {
         charter.deposit(1e18, type(uint256).max, type(uint256).max, carol);
         assertEq(charter.balanceOf(carol), 2e18);
     }
+
+    // ------------------------------------------------------------------ redeeming claims
+
+    /// An exit pays the manager in PoolManager claims, which a wallet cannot turn into tokens on its
+    /// own. `redeem` does it once the manager approves the hook for that claim.
+    function test_aManagerRedeemsExitClaimsForTokens() public {
+        _nextBlock();
+        vm.prank(bob);
+        charter.exitLease(0);
+        uint256 id = currency1.toId();
+        uint256 claims = manager.balanceOf(bob, id);
+        assertGt(claims, 0, "paid in claims");
+
+        vm.prank(bob);
+        vm.expectRevert();
+        charter.redeem(currency1, claims, bob);
+
+        uint256 before = currency1.balanceOf(bob);
+        vm.startPrank(bob);
+        manager.approve(address(charter), id, claims);
+        charter.redeem(currency1, claims, bob);
+        vm.stopPrank();
+        assertEq(manager.balanceOf(bob, id), 0, "claims burned");
+        assertEq(currency1.balanceOf(bob) - before, claims, "tokens received one for one");
+        _ledger();
+    }
+
+    function test_redeemingNothingReverts() public {
+        vm.prank(bob);
+        vm.expectRevert(Charter.ZeroAmount.selector);
+        charter.redeem(currency1, 0, bob);
+    }
 }

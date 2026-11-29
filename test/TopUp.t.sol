@@ -81,6 +81,8 @@ contract TopUpTest is Fixture {
         _swapAs(mallory, true, -60e18);
         _nextBlock();
         _swapAs(mallory, true, -1e15);
+        _nextBlock();
+        _swapAs(mallory, true, -1e15);
         assertEq(charter.lease(0).manager, address(0), "without a top-up, liquidated");
         vm.revertToState(snap);
 
@@ -88,6 +90,8 @@ contract TopUpTest is Fixture {
         vm.prank(bob);
         charter.topUpBond(0, extra);
         _swapAs(mallory, true, -60e18);
+        _nextBlock();
+        _swapAs(mallory, true, -1e15);
         _nextBlock();
         _swapAs(mallory, true, -1e15);
         assertEq(charter.lease(0).manager, bob, "with a top-up, the lease survives");

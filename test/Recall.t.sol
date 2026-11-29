@@ -155,7 +155,8 @@ contract RecallTest is Fixture {
     /// Shrinking settles the recalled units at exactly what they owe, so a manager who is ahead
     /// keeps all of the surplus earned so far: recall neither rewards nor punishes him.
     function test_shrinkingLeavesTheManagersEquityAlone() public {
-        _open(bob, 0, UNITS, 0, -600, 600);
+        // the lowest rent there is, so rent barely moves equity
+        _open(bob, 0, UNITS, 1, -600, 600);
         for (uint256 i; i < 20; i++) {
             _nextBlock();
             _swapAs(mallory, true, -20e18);

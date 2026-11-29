@@ -26,6 +26,7 @@ library RiskLogic {
         uint256 maxLeases;
         uint256 maintenanceBps;
         uint160 settleSqrt;
+        uint160 anchorSqrt;
     }
 
     event Liquidated(
@@ -54,8 +55,10 @@ library RiskLogic {
             if (_guarded(b, l, g, sp, tick)) continue;
             (bool under, LeaseMath.Account memory a, uint256 spare) = _assess(b, l, env, slot, sp, p.maintenanceBps);
             if (under) {
-                // a push can sink spot inside one block, so it must also fail at the clamped price
+                // a push can sink spot, so the lease must also fail at the clamped price and at the
+                // opening price of the swap block before this one, which a push cannot reach
                 (bool settled,,) = _assess(b, l, env, slot, p.settleSqrt, p.maintenanceBps);
+                if (settled) (settled,,) = _assess(b, l, env, slot, p.anchorSqrt, p.maintenanceBps);
                 if (settled) _close(b, l, env, slot, p.settleSqrt);
                 delete guards[slot];
             } else {
