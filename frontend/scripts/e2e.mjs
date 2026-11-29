@@ -330,7 +330,16 @@ try {
   await step("the manager exits and the capital goes back to depositors", async () => {
     await click(page, "Review exit →");
     await click(page, "Confirm exit");
-    await waitText(page, /Lease ended|Bond coverage/);
+    await waitText(page, /Lease ended/);
+  });
+  await step("anyone returns the freed capital to full range", async () => {
+    await page.goto(`${base}/`, { waitUntil: "networkidle0" });
+    await loaded(page);
+    await waitText(page, /IDLE CAPITAL/);
+    // a fresh block, so the price is quiet when the hook adds liquidity
+    await call("evm_mine");
+    await click(page, "Return idle capital to full range →");
+    await waitText(page, /back at full range/);
   });
 
   await step(

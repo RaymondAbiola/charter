@@ -87,6 +87,8 @@ export interface Snapshot {
   /** Everything depositors own, in USDC. */
   total: number;
   uncovered: number;
+  /** Depositor tokens outside any position, until someone calls repassivate. */
+  idle: TokenAmounts;
   leases: Lease[];
   bids: Bid[];
   events: ActivityEvent[];

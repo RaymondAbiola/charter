@@ -387,6 +387,25 @@ export function useManagerForm() {
   };
 }
 
+/** Idle depositor tokens, and how much of them can go back to full range at today's price. */
+export function useIdle() {
+  const { data, account, writer } = useSnapshot();
+  const action = useAction();
+  const v0 = value([weth(data.idle[0]), 0], data.price);
+  const v1 = usdc(data.idle[1]);
+  return {
+    ...action,
+    value: v0 + v1,
+    // full range takes both tokens in equal value, so the scarcer one sets how much fits
+    returnable: 2 * Math.min(v0, v1),
+    restore: () =>
+      action.run(async () => {
+        need(account, "Connect a wallet first.");
+        await writer.repassivate(account);
+      }, "Idle capital is back at full range, earning fees."),
+  };
+}
+
 export function useFaucet() {
   const { account, writer } = useSnapshot();
   const action = useAction();

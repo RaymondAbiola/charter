@@ -2229,3 +2229,19 @@
     gap: 16px;
   }
 }
+
+/* idle capital on the overview: shown only after a closed lease leaves tokens idle */
+.c-idle {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--c-line);
+  display: grid;
+  gap: 12px;
+}
+.c-idle p {
+  margin: 0;
+  font-size: var(--t-body, 14px);
+}
+.c-idle .c-outline {
+  justify-self: start;
+}

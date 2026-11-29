@@ -227,6 +227,7 @@ export function createWriter(pc: PublicClient) {
       send(a, hook("topUpBond", BigInt(slot), amount)),
     exitLease: (a: Address, slot: number) =>
       send(a, hook("exitLease", BigInt(slot))),
+    repassivate: (a: Address) => send(a, hook("repassivate")),
   };
 }
 

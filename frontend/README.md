@@ -18,7 +18,7 @@ Without a wallet, every screen still loads and reads the live vault.
 
 | Screen          | What it does                                                                                                                                                                                                     |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Overview        | Vault size, the leased and passive split, average rent, and a bond gauge per lease. The study figures from `analysis/` sit beside them.                                                                          |
+| Overview        | Vault size, the leased and passive split, average rent, a bond gauge per lease, and any idle capital with a button to return it to full range. The study figures from `analysis/` sit beside them.               |
 | Your capital    | Deposit or withdraw Charter LP shares, with token amounts quoted by the hook's `previewDeposit` and `previewWithdraw`.                                                                                           |
 | Lease board     | Every lease with its rent, capital, bond, equity against what it owes, and range. Open an empty slot, or bid on a leased one. Once a bid's five-minute delay has passed, anyone can press **Activate takeover**. |
 | Manager station | For the connected wallet's lease: bond coverage, rent burn, the estimated liquidation band, rebalance, bond top-up and exit.                                                                                     |
@@ -65,6 +65,7 @@ Every action is simulated against the chain before your wallet is asked to sign,
 | Activate takeover                  | `activate`, open to anyone once the delay has passed         |
 | Cancel bid                         | `cancelBid`, for the bidder after the delay                  |
 | Rebalance range, Top up bond, Exit | `rebalance`, `topUpBond`, `exitLease`                        |
+| Return idle capital to full range  | `repassivate`, open to anyone                                |
 | Mint test tokens                   | `mint` on each test token                                    |
 
 Price ranges are entered in USDC per WETH and snapped to the pool's 60-tick spacing on submit. Capital is entered in USDC and converted to the hook's units at the settlement price.
@@ -125,7 +126,8 @@ Its wallet refuses every transaction, so it cannot spend anything.
 12. rebalance
 13. top up the bond
 14. exit
-15. disconnect, reload to confirm it stays disconnected, then reconnect
+15. return the freed capital to full range from the overview
+16. disconnect, reload to confirm it stays disconnected, then reconnect
 
 It needs Foundry's `anvil` on the path. Nothing it does reaches the real chain.
 

@@ -64,7 +64,7 @@ export function createReader(client?: PublicClient) {
     const head = await pc.getBlock({ blockTag: "latest" });
     const blockNumber = head.number;
 
-    const [supply, passive, leased, sqrt, bundle, uncovered] =
+    const [supply, passive, leased, sqrt, bundle, uncovered, idle0, idle1] =
       (await pc.multicall({
         allowFailure: false,
         blockNumber,
@@ -75,6 +75,8 @@ export function createReader(client?: PublicClient) {
           { ...hook, functionName: "settlementSqrtPrice" },
           { ...hook, functionName: "bundle" },
           { ...hook, functionName: "uncovered" },
+          { ...hook, functionName: "idle0" },
+          { ...hook, functionName: "idle1" },
         ],
       })) as [
         bigint,
@@ -82,6 +84,8 @@ export function createReader(client?: PublicClient) {
         bigint,
         bigint,
         readonly [bigint, bigint, bigint],
+        bigint,
+        bigint,
         bigint,
       ];
 
@@ -239,6 +243,7 @@ export function createReader(client?: PublicClient) {
         unitsValue(Number(bundle[0]), price) +
         value([weth(bundle[1]), usdc(bundle[2])], price),
       uncovered: usdc(uncovered),
+      idle: [idle0, idle1],
       leases,
       bids,
       events,

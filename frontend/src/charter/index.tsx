@@ -27,6 +27,7 @@ import { VaultReplay } from "./replay";
 import { useChain, useSnapshot } from "@/state/provider";
 import {
   useActivity,
+  useIdle,
   useBidForm,
   useDepositForm,
   useManagerForm,
@@ -272,6 +273,41 @@ function Gauge({ ratio, label }: { ratio: number; label: string }) {
     </figure>
   );
 }
+/** Tokens freed by an exit or a liquidation earn nothing until someone returns them to full range. */
+function IdleCapital() {
+  const idle = useIdle();
+  // stay on screen after a return, so its confirmation is not lost with the panel
+  if (idle.returnable < 1 && !idle.message && !idle.error && !idle.pending)
+    return null;
+  return (
+    <div className="c-idle">
+      <p className="c-eyebrow">IDLE CAPITAL</p>
+      <p>
+        <b>{money(idle.value)}</b> of depositor capital sits outside the pool,
+        from a closed lease or paid rent, and earns no fees.{" "}
+        {money(idle.returnable)} of it can return to full range now. Anyone
+        can do it.
+      </p>
+      <button
+        type="button"
+        className="c-outline"
+        disabled={idle.pending || idle.returnable < 1}
+        onClick={() => void idle.restore()}
+      >
+        {idle.pending ? "Returning..." : "Return idle capital to full range →"}
+      </button>
+      {idle.error && (
+        <p className="c-error" role="alert">
+          {idle.error}
+        </p>
+      )}
+      <p role="status" className="c-feedback">
+        {idle.message}
+      </p>
+    </div>
+  );
+}
+
 function Overview() {
   const { data } = useSnapshot();
   const m = useMetrics();
@@ -308,6 +344,7 @@ function Overview() {
               <b>0{data.leases.length}</b>
             </div>
           </div>
+          <IdleCapital />
         </div>
         <section className="c-surveillance">
           <div className="c-panel-heading">
