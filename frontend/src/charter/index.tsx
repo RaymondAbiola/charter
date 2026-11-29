@@ -28,6 +28,7 @@ import { useChain, useSnapshot } from "@/state/provider";
 import {
   useActivity,
   useIdle,
+  useClaims,
   useBidForm,
   useDepositForm,
   useManagerForm,
@@ -1067,7 +1068,7 @@ function Leases() {
                 />
                 {form.occupied ? (
                   <small className="c-field-hint">
-                    {`This slot is leased. Offer at least ${percent(form.minRent)} to qualify; the takeover can run five minutes after the bid and settles the current manager first.`}
+                    {`This slot is leased. At this capital, offer at least ${percent(form.minRent)} to qualify: rent is compared in total, rate times capital. The takeover can run five minutes after the bid and settles the current manager first.`}
                   </small>
                 ) : (
                   <small className="c-field-hint">
@@ -1121,6 +1122,39 @@ function Leases() {
     </>
   );
 }
+/** Payouts arrive as PoolManager claims, which a wallet cannot spend until they are redeemed. */
+function Claims() {
+  const c = useClaims();
+  if (!c.any && !c.message && !c.error && !c.pending) return null;
+  return (
+    <section className="c-claims">
+      <p className="c-eyebrow">PAYOUTS AS CLAIMS</p>
+      <p>
+        Exits, liquidations and refunded bids pay you in Uniswap PoolManager
+        claims: <b>{token(c.claims[0], 18, 6)} tWETH</b> and{" "}
+        <b>{token(c.claims[1], 6, 2)} tUSDC</b>. Redeem them for tokens. The
+        first time, your wallet also approves the hook for each claim.
+      </p>
+      <button
+        type="button"
+        className="c-outline"
+        disabled={c.pending || !c.any}
+        onClick={() => void c.redeem()}
+      >
+        {c.pending ? "Redeeming..." : "Redeem claims →"}
+      </button>
+      {c.error && (
+        <p className="c-error" role="alert">
+          {c.error}
+        </p>
+      )}
+      <p role="status" className="c-feedback">
+        {c.message}
+      </p>
+    </section>
+  );
+}
+
 function Manager() {
   const { account, connect } = useSnapshot();
   const form = useManagerForm();
@@ -1139,18 +1173,22 @@ function Manager() {
     );
   if (!form.lease)
     return (
-      <section className="c-state">
-        <h2>No lease on station.</h2>
-        <p>
-          {form.message ||
-            "This wallet has no lease. Open a slot or bid on one from the lease board."}
-        </p>
-        <Link href="/leases">Open lease board →</Link>
-      </section>
+      <>
+        <Claims />
+        <section className="c-state">
+          <h2>No lease on station.</h2>
+          <p>
+            {form.message ||
+              "This wallet has no lease. Open a slot or bid on one from the lease board."}
+          </p>
+          <Link href="/leases">Open lease board →</Link>
+        </section>
+      </>
     );
   const lease = form.lease;
   return (
     <>
+      <Claims />
       <div className="c-manager-instruments">
         <section className="c-coverage">
           <div className="c-panel-heading">

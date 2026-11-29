@@ -285,13 +285,13 @@ try {
       await page.select(".c-bid-form select", "0");
       await input(page, '.c-bid-form input[type="number"]', "0.10");
       await click(page, "Place bid →");
-      await waitText(page, /Rent must beat the current lease/, {
+      await waitText(page, /must pay at least 5% more rent a year/, {
         errors: false,
       });
     },
   );
   await step("a qualifying bid escrows its bond", async () => {
-    const hint = (await bodyText(page)).match(/Offer at least ([\d.]+)%/);
+    const hint = (await bodyText(page)).match(/offer at least ([\d.]+)%/);
     assert.ok(hint, "the form states the minimum rent");
     await input(
       page,
@@ -331,6 +331,11 @@ try {
     await click(page, "Review exit →");
     await click(page, "Confirm exit");
     await waitText(page, /Lease ended/);
+  });
+  await step("the exit's claims are redeemed for tokens", async () => {
+    await waitText(page, /PAYOUTS AS CLAIMS/);
+    await click(page, "Redeem claims →");
+    await waitText(page, /Claims redeemed/);
   });
   await step("anyone returns the freed capital to full range", async () => {
     await page.goto(`${base}/`, { waitUntil: "networkidle0" });

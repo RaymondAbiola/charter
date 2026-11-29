@@ -6,7 +6,7 @@ import {
   type PublicClient,
 } from "viem";
 import { unichainSepolia } from "viem/chains";
-import { charterAbi } from "./abi.ts";
+import { charterAbi, claimsAbi } from "./abi.ts";
 import { deployment, rpcUrl } from "./deployment.ts";
 import { depthCurve, fetchPoolLogs, openRanges } from "./depth.ts";
 import { fetchEvents, toActivity, type RawEvent } from "./events.ts";
@@ -28,6 +28,7 @@ import type { Address, Bid, Lease, Snapshot, TokenAmounts } from "./types.ts";
 
 const ZERO = "0x0000000000000000000000000000000000000000";
 const hook = { address: deployment.charter, abi: charterAbi } as const;
+const claims = { address: deployment.poolManager, abi: claimsAbi } as const;
 const slots = Array.from({ length: deployment.maxLeases }, (_, i) => BigInt(i));
 
 export function createReader(client?: PublicClient) {
@@ -207,10 +208,30 @@ export function createReader(client?: PublicClient) {
               args: [account, deployment.charter],
             },
             { ...hook, functionName: "balanceOf", args: [account] },
+            {
+              ...claims,
+              functionName: "balanceOf",
+              args: [account, BigInt(deployment.weth)],
+            },
+            {
+              ...claims,
+              functionName: "allowance",
+              args: [account, deployment.charter, BigInt(deployment.weth)],
+            },
+            {
+              ...claims,
+              functionName: "balanceOf",
+              args: [account, BigInt(deployment.usdc)],
+            },
+            {
+              ...claims,
+              functionName: "allowance",
+              args: [account, deployment.charter, BigInt(deployment.usdc)],
+            },
           ],
         }),
       ]);
-      const [w, u, aw, au, shares] = tokens as bigint[];
+      const [w, u, aw, au, shares, c0, ca0, c1, ca1] = tokens as bigint[];
       const redeemable = shares
         ? ((await pc.readContract({
             ...hook,
@@ -228,6 +249,8 @@ export function createReader(client?: PublicClient) {
         allowanceUsdc: au,
         shares,
         redeemable,
+        claims: [c0, c1],
+        claimAllowance: [ca0, ca1],
       };
     }
 

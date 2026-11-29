@@ -226,8 +226,14 @@ export function useBidForm() {
   const slot = slotInput === "" ? String(open ?? 0) : slotInput;
   const occupied = data.leases.find((l) => l.slot === Number(slot));
   const pending = data.bids.find((b) => b.slot === Number(slot));
-  const beat = Math.max(occupied?.rentRate ?? 0, pending?.rentRate ?? 0);
-  const minRent = beat ? beat * (1 + deployment.minRaiseBps / 10_000) : 0;
+  // the hook compares rent a year in total, rate times capital, so a bigger lease needs a lower rate
+  const roll = (l?: { rentRate: number; capital: number }) =>
+    l ? l.rentRate * l.capital : 0;
+  const beat = Math.max(roll(occupied), roll(pending));
+  const minRent =
+    beat && Number(capital) > 0
+      ? (beat * (1 + deployment.minRaiseBps / 10_000)) / Number(capital)
+      : 0;
   const minBond = (Number(capital) || 0) * (deployment.minBondBps / 10_000);
 
   const submit = (event: FormEvent) => {
@@ -316,7 +322,7 @@ export function useTakeover() {
       action.run(async () => {
         need(account, "Connect a wallet first.");
         await writer.cancelBid(account, slot);
-      }, "Bid cancelled. The bond is back as claims in the PoolManager."),
+      }, "Bid cancelled. The bond is back as claims: redeem them in the manager station."),
   };
 }
 
@@ -403,6 +409,27 @@ export function useIdle() {
         need(account, "Connect a wallet first.");
         await writer.repassivate(account);
       }, "Idle capital is back at full range, earning fees."),
+  };
+}
+
+/** Exits, liquidations and refunded bids pay in PoolManager claims; this turns them into tokens. */
+export function useClaims() {
+  const { data, account, writer } = useSnapshot();
+  const action = useAction();
+  const w = data.wallet;
+  const [c0, c1] = w?.claims ?? [0n, 0n];
+  return {
+    ...action,
+    claims: [c0, c1] as const,
+    any: c0 > 0n || c1 > 0n,
+    redeem: () =>
+      action.run(async () => {
+        need(account && w, "Connect a wallet first.");
+        if (c0 > 0n)
+          await writer.redeem(account, deployment.weth, c0, w.claimAllowance[0]);
+        if (c1 > 0n)
+          await writer.redeem(account, deployment.usdc, c1, w.claimAllowance[1]);
+      }, "Claims redeemed. The tokens are in your wallet."),
   };
 }
 

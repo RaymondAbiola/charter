@@ -73,6 +73,9 @@ export interface Wallet {
   allowanceUsdc: bigint;
   shares: bigint;
   redeemable: TokenAmounts;
+  /** PoolManager claims: what exits, liquidations and bid refunds paid this wallet. */
+  claims: TokenAmounts;
+  claimAllowance: TokenAmounts;
 }
 
 export interface Snapshot {

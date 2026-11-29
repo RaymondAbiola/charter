@@ -11,7 +11,7 @@ import {
   type PublicClient,
 } from "viem";
 import { unichainSepolia } from "viem/chains";
-import { charterAbi, libraryErrors, tokenAbi } from "./abi.ts";
+import { charterAbi, claimsAbi, libraryErrors, tokenAbi } from "./abi.ts";
 import { deployment, rpcUrl } from "./deployment.ts";
 import type { Address } from "./types.ts";
 
@@ -100,7 +100,8 @@ const messages: Record<string, string> = {
   NotReady:
     "Not yet. Either the five-minute delay is still running or the price moved this block. Try again in a few seconds.",
   BidTooLow:
-    "Rent must beat the current lease and any pending bid by at least 5% of their rate.",
+    "A bid must pay at least 5% more rent a year, in total, than the current lease and any pending bid. Raise the rate or lease more capital.",
+  BadRent: "Set an annual rent above 0% and no higher than 100%.",
   NoBid: "There is no bid on that slot.",
   ShareCapExceeded:
     "This would make Charter more than 5% of the pool's active liquidity. Lease less or widen the range.",
@@ -129,7 +130,7 @@ export function explain(error: unknown): string {
 
 type Call = {
   address: Address;
-  abi: typeof abi | typeof erc20Abi | typeof tokenAbi;
+  abi: typeof abi | typeof erc20Abi | typeof tokenAbi | typeof claimsAbi;
   functionName: string;
   args: readonly unknown[];
 };
@@ -228,6 +229,22 @@ export function createWriter(pc: PublicClient) {
     exitLease: (a: Address, slot: number) =>
       send(a, hook("exitLease", BigInt(slot))),
     repassivate: (a: Address) => send(a, hook("repassivate")),
+    /** Claims leave the PoolManager only through the hook, which the wallet approves first. */
+    redeem: async (
+      a: Address,
+      token: Address,
+      amount: bigint,
+      allowance: bigint,
+    ) => {
+      if (allowance < amount)
+        await send(a, {
+          address: deployment.poolManager,
+          abi: claimsAbi,
+          functionName: "approve",
+          args: [deployment.charter, BigInt(token), amount],
+        });
+      await send(a, hook("redeem", token, amount, a));
+    },
   };
 }
 

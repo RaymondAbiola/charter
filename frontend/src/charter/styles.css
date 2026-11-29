@@ -2245,3 +2245,19 @@
 .c-idle .c-outline {
   justify-self: start;
 }
+
+/* payout claims in the manager station: shown only while the wallet holds some */
+.c-claims {
+  margin-bottom: 24px;
+  padding: 20px 24px;
+  border: 1px solid var(--c-line);
+  display: grid;
+  gap: 12px;
+}
+.c-claims p {
+  margin: 0;
+  font-size: var(--t-body, 14px);
+}
+.c-claims .c-outline {
+  justify-self: start;
+}
