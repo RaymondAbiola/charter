@@ -221,14 +221,14 @@ forge coverage --ir-minimum --report summary --no-match-coverage "(^test|^script
 
 [GitHub Actions](.github/workflows/ci.yml) runs the build with contract sizes, every test and coverage on each push, along with the frontend's lint, type check, unit tests and build.
 
-- **Invariants** ([`test/invariant/`](test/invariant/)): four actors take 13 kinds of action, including targeted bids at occupied slots, 128 calls deep. After every call, five properties must hold:
+- **Invariants** ([`test/invariant/`](test/invariant/)): four actors take 17 kinds of action, 128 calls deep: targeted bids at occupied slots, price pushes of up to 2,000e18 against 4,000e18 of pool liquidity, dust leases and dust bids at rents up to 100% a year, and leases on ranges away from the price, alongside deposits, withdrawals, swaps, takeovers, exits and liquidations. After every call, five properties must hold:
   1. the PoolManager claims the hook holds equal its books
   2. vault totals equal the sum over leases
   3. every Uniswap position's liquidity equals what the books say
   4. share supply adds up
   5. **no swap ever reverts**
 
-  The hook runs inside every swap, so a revert would freeze the pool. That is the property we care about most. The campaign covers what its actors do: ranges centred on the opening price, leases and bids of meaningful size, and ordinary swaps. Pushes, dust leases and ranges far from the price are covered by their own tests rather than by the invariant run.
+  The hook runs inside every swap, so a revert would freeze the pool. That is the property we care about most. CI runs 64 sequences on every push. A 500-sequence run, 64,000 calls per property, also passed with every property holding and no swap reverting.
 - **Attacks:** the nine above, each judged by the attacker's profit or by whether a healthy lease closes.
 - **Twin pool:** the passive benchmark against a real counterfactual, plus a fuzz test of the bracket.
 - **Guard soundness:** a fuzz test that a lease inside its armed band is never liquidatable.

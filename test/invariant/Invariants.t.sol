@@ -90,7 +90,7 @@ contract CharterInvariants is Fixture {
     }
 
     function afterInvariant() external view {
-        bytes4[13] memory sels = [
+        bytes4[17] memory sels = [
             handler.deposit.selector,
             handler.withdraw.selector,
             handler.swap.selector,
@@ -103,9 +103,13 @@ contract CharterInvariants is Fixture {
             handler.cancelBid.selector,
             handler.liquidate.selector,
             handler.repassivate.selector,
-            handler.passTime.selector
+            handler.passTime.selector,
+            handler.push.selector,
+            handler.openDustLease.selector,
+            handler.openOffCentre.selector,
+            handler.bidDust.selector
         ];
-        string[13] memory names = [
+        string[17] memory names = [
             "deposit",
             "withdraw",
             "swap",
@@ -118,7 +122,11 @@ contract CharterInvariants is Fixture {
             "cancelBid",
             "liquidate",
             "repassivate",
-            "passTime"
+            "passTime",
+            "push",
+            "openDustLease",
+            "openOffCentre",
+            "bidDust"
         ];
         for (uint256 i; i < sels.length; i++) {
             console2.log(names[i], handler.succeeded(sels[i]));

@@ -5,12 +5,17 @@ import {Test} from "forge-std/Test.sol";
 import {PoolSwapTest} from "v4-core/test/PoolSwapTest.sol";
 import {TickMath} from "v4-core/libraries/TickMath.sol";
 import {PoolKey} from "v4-core/types/PoolKey.sol";
+import {PoolIdLibrary} from "v4-core/types/PoolId.sol";
+import {IPoolManager} from "v4-core/interfaces/IPoolManager.sol";
+import {StateLibrary} from "v4-core/libraries/StateLibrary.sol";
 import {SwapParams} from "v4-core/types/PoolOperation.sol";
 import {Charter} from "../../src/Charter.sol";
 
 /// Random actors calling every Charter action. Invalid calls just revert and are skipped; the
 /// invariants only care that whatever does go through leaves the books consistent.
 contract Handler is Test {
+    using PoolIdLibrary for PoolKey;
+
     Charter public charter;
     PoolSwapTest public swapRouter;
     PoolKey public key;
@@ -87,6 +92,68 @@ contract Handler is Test {
         } catch (bytes memory err) {
             _fail(this.swap.selector, err);
         }
+    }
+
+    /// A large swap, the kind an attacker uses to push the price. It must never revert either.
+    function push(uint256 who, bool zeroForOne, uint256 amount) external {
+        address a = _actor(who);
+        amount = bound(amount, 150e18, 2000e18);
+        vm.prank(a);
+        try swapRouter.swap(
+            key,
+            SwapParams({
+                zeroForOne: zeroForOne,
+                amountSpecified: -int256(amount),
+                sqrtPriceLimitX96: zeroForOne ? TickMath.MIN_SQRT_PRICE + 1 : TickMath.MAX_SQRT_PRICE - 1
+            }),
+            PoolSwapTest.TestSettings({takeClaims: false, settleUsingBurn: false}),
+            ""
+        ) {
+            _ok(this.push.selector);
+        } catch (bytes memory err) {
+            _fail(this.swap.selector, err);
+        }
+    }
+
+    /// Dust-sized leases at any allowed rent, including the highest.
+    function openDustLease(uint256 who, uint256 slot, uint256 units, uint256 half, uint256 rent) external {
+        address a = _actor(who);
+        slot = bound(slot, 0, 3);
+        uint128 u = uint128(bound(units, 1e6, 1e16));
+        int24 h = _half(half);
+        uint256 bond = charter.minBond(u) + 1;
+        vm.prank(a);
+        try charter.openLease(slot, u, uint32(bound(rent, 1, 1_000_000)), bond, -h, h) {
+            _ok(this.openDustLease.selector);
+        } catch {}
+    }
+
+    /// Leases on ranges away from the current price, above or below it.
+    function openOffCentre(uint256 who, uint256 slot, uint256 units, uint256 offset, uint256 width) external {
+        address a = _actor(who);
+        slot = bound(slot, 0, 3);
+        uint128 u = uint128(bound(units, 1e18, 200e18));
+        (, int24 tick,,) = StateLibrary.getSlot0(IPoolManager(address(swapRouter.manager())), key.toId());
+        int24 base = (tick / SPACING) * SPACING + int24(int256(bound(offset, 0, 80))) * SPACING - 40 * SPACING;
+        int24 lo = base;
+        int24 hi = base + int24(int256(bound(width, 1, 40))) * SPACING;
+        uint256 bond = charter.minBond(u) * 2;
+        vm.prank(a);
+        try charter.openLease(slot, u, 50_000, bond, lo, hi) {
+            _ok(this.openOffCentre.selector);
+        } catch {}
+    }
+
+    /// Dust bids at the highest rent, the shape that once locked slots.
+    function bidDust(uint256 who, uint256 slot, uint256 units) external {
+        address a = _actor(who);
+        slot = bound(slot, 0, 3);
+        uint128 u = uint128(bound(units, 1e6, 1e16));
+        uint256 bond = charter.minBond(u) + 1;
+        vm.prank(a);
+        try charter.bid(slot, u, 1_000_000, bond, -600, 600) {
+            _ok(this.bidDust.selector);
+        } catch {}
     }
 
     function openLease(uint256 who, uint256 slot, uint256 units, uint256 half, uint32 rent, uint256 extra) external {

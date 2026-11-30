@@ -55,6 +55,10 @@ The round's suspicion that the first swap block had no anchor was also fixed: th
 | A bid that breaches the share cap can hold a slot for a day | Low | Limit: no funds are lost | README, share cap bid limit |
 | A large holder can withdraw and redeposit to recall from a lease, which is not charged the minimum term | Low | Limit: recall is the depositors' right, and the manager's equity is unchanged by it | README, recall limit |
 
+## After the reviews
+
+A judging pass noted that the invariant run left out price pushes, dust leases and ranges away from the price, so "no swap ever reverts" was narrower than it read. The invariant handler now takes all of those actions, alongside the original thirteen. See the README's security section for the run sizes.
+
 ## Before deployment
 
 Two bugs were caught before the first deployment and fixed with regression tests: a stale bid could displace a newer, higher-rent lease, and a one-wei swap per block could stall activation and repassivation. Slither's results are summarised in the README.
