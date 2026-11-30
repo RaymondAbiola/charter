@@ -30,9 +30,9 @@ The overview states the problem and the agreement before the live instruments, a
 
 | Contract                                | Address                                                                                                                        |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Charter hook (and the Charter LP token) | [`0x0E7639C1B56FdF7Df46E8a0aD0B680737FF7E0c0`](https://sepolia.uniscan.xyz/address/0x0E7639C1B56FdF7Df46E8a0aD0B680737FF7E0c0) |
-| tWETH, currency0, 18 decimals           | [`0xf1c4130ea595FDCE514271432261348b55D345e2`](https://sepolia.uniscan.xyz/address/0xf1c4130ea595FDCE514271432261348b55D345e2) |
-| tUSDC, currency1, 6 decimals            | [`0xf2ECf9855Ff819C320c5BA9A010890FdaC5Ea605`](https://sepolia.uniscan.xyz/address/0xf2ECf9855Ff819C320c5BA9A010890FdaC5Ea605) |
+| Charter hook (and the Charter LP token) | [`0x705e45579705A7E47e274B9255039Fb6189de0C0`](https://sepolia.uniscan.xyz/address/0x705e45579705A7E47e274B9255039Fb6189de0C0) |
+| tWETH, currency0, 18 decimals           | [`0x7645b4E446f1a6E9aB79376fC1c02EA029841B41`](https://sepolia.uniscan.xyz/address/0x7645b4E446f1a6E9aB79376fC1c02EA029841B41) |
+| tUSDC, currency1, 6 decimals            | [`0x9A41E2dEdBD9c49FC7413077766cE81D5E3950F1`](https://sepolia.uniscan.xyz/address/0x9A41E2dEdBD9c49FC7413077766cE81D5E3950F1) |
 | Uniswap v4 PoolManager                  | [`0x00B036B58a818B1BC34d502D3fE730Db729e62AC`](https://sepolia.uniscan.xyz/address/0x00B036B58a818B1BC34d502D3fE730Db729e62AC) |
 
 The pool is tWETH / tUSDC with a 0.30% fee and 60-tick spacing. Addresses and the pool's parameters live in `src/chain/deployment.ts`, which mirrors `deployments/1301.json` at the repo root.
