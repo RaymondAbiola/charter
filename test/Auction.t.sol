@@ -274,4 +274,31 @@ contract AuctionTest is Fixture {
         charter.activate(1);
         assertEq(charter.lease(1).manager, carol, "the real lease took the slot");
     }
+
+    /// A bid at the highest rent cannot be outbid while it waits. Its bidder cannot pull it the
+    /// moment it is ready either: for a day anyone can activate it, and then the bidder pays that
+    /// rent for at least the minimum term.
+    function test_aMaxRentBidCannotBeWithdrawnBeforeAnyoneCanActivateIt() public {
+        uint256 bond = charter.minBond(UNITS);
+        vm.prank(mallory);
+        charter.bid(0, UNITS, 1_000_000, bond, -1200, 1200);
+        _ready();
+        vm.prank(mallory);
+        vm.expectRevert(Charter.NotReady.selector);
+        charter.cancelBid(0);
+        vm.prank(carol);
+        charter.activate(0);
+        assertEq(charter.lease(0).manager, mallory, "anyone could hold the bidder to it");
+        assertEq(charter.lease(0).rentPips, 1_000_000);
+    }
+
+    /// A bid posted at exactly the minimum bond still goes through after a small price move.
+    function test_aSmallPriceMoveDoesNotVoidAMinimumBondBid() public {
+        uint256 bond = charter.minBond(UNITS);
+        _bid(carol, 60_000, bond);
+        _swapAs(mallory, false, -2e18);
+        _ready();
+        charter.activate(0);
+        assertEq(charter.lease(0).manager, carol);
+    }
 }

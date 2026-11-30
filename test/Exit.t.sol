@@ -49,6 +49,7 @@ contract ExitTest is Fixture {
     }
 
     function test_profitableExitKeepsTheSurplus() public {
+        _warp(7 days); // past the minimum term, so the exit settles exactly
         for (uint256 i; i < 40; i++) {
             _nextBlock();
             _swapAs(mallory, true, -20e18);
@@ -83,6 +84,7 @@ contract ExitTest is Fixture {
     }
 
     function test_losingExitPaysFromTheBond() public {
+        _warp(7 days);
         for (uint256 i; i < 6; i++) {
             _nextBlock();
             _swapAs(mallory, true, -15e18);
@@ -204,5 +206,23 @@ contract ExitTest is Fixture {
         vm.prank(bob);
         vm.expectRevert(Charter.ZeroAmount.selector);
         charter.redeem(currency1, 0, bob);
+    }
+
+    /// Leaving inside the first seven days still pays rent for all seven, so taking a slot over and
+    /// leaving at once is not a free way to evict its manager.
+    function test_anEarlyExitPaysTheRestOfTheMinimumTerm() public {
+        _warp(1 days);
+        _nextBlock();
+        uint256 value = charter.minBond(UNITS) * 20; // the minimum bond is 5% of the value
+        uint256 rest = value * 50_000 * 6 days / (1e6 * 365 days);
+        (,,, int256 equity) = charter.leaseAccount(0);
+        (, uint256 b1) = _bobClaims();
+        uint256 idleBefore = charter.idle1();
+        vm.prank(bob);
+        charter.exitLease(0);
+        (, uint256 c1) = _bobClaims();
+        assertApproxEqRel(int256(c1 - b1) + int256(rest), equity, 1e15, "the rest of the term came out of the bond");
+        assertGe(charter.idle1() - idleBefore, rest, "and went to depositors");
+        _ledger();
     }
 }

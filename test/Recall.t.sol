@@ -110,24 +110,18 @@ contract RecallTest is Fixture {
         assertLt(charter.lease(1).units, 200e18, "the 4% lease gave capital back");
     }
 
-    function test_recallWaitsForAQuietPrice() public {
+    /// A push ahead of a withdrawal cannot block it. At a pushed price the recalled capital is not
+    /// re-added at spot; it waits idle and the withdrawal is paid from it by value.
+    function test_aPushCannotBlockARecall() public {
         _open(bob, 0, UNITS, 50_000, -600, 600);
         _nextBlock();
         _swapAs(mallory, true, -400e18);
+        uint128 passiveBefore = charter.passiveLiquidity();
         uint256 all = charter.balanceOf(alice);
         vm.prank(alice);
-        vm.expectRevert(Charter.NotReady.selector);
         charter.withdraw(all, 0, 0, alice);
-
-        // a withdrawal that fits in passive capital does not need a recall
-        vm.prank(alice);
-        charter.withdraw(all / 10, 0, 0, alice);
-
-        _nextBlock();
-        uint256 rest = charter.balanceOf(alice);
-        vm.prank(alice);
-        charter.withdraw(rest, 0, 0, alice);
-        assertEq(charter.leasedUnits(), 0);
+        assertEq(charter.leasedUnits(), 0, "the lease came back");
+        assertLe(charter.passiveLiquidity(), passiveBefore, "nothing was added at the pushed price");
     }
 
     /// After a drop the lease is behind passive, so its slice is worth less than the units owe.

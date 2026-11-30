@@ -26,6 +26,10 @@ library LeaseLogic {
     uint256 internal constant Q128 = 1 << 128;
     /// @notice Rent is quoted in millionths of the leased value a year, so this is 100% a year.
     uint32 internal constant MAX_RENT_PIPS = 1_000_000;
+    /// @notice A manager who leaves early still pays rent to here, so a bid cannot evict for free.
+    uint256 internal constant MIN_TERM = 7 days;
+    /// @notice How long a ready bid stays open to anyone's `activate` before its bidder may cancel.
+    uint256 internal constant CANCEL_GRACE = 1 days;
 
     error RangeTooThin();
     error SlotTaken();
@@ -160,12 +164,26 @@ library LeaseLogic {
         return _chargeRent(b, l, slot, _unitsValue(env, l.units, settleSqrt));
     }
 
-    /// @notice The manager ends their own lease. It settles exactly like a liquidation.
+    /// @notice The manager ends their own lease. It settles like a liquidation, after rent for the
+    /// rest of the minimum term is taken from the bond.
     function exit(Book storage b, Lease storage l, Guard storage g, Env memory env, uint256 slot, uint160 settleSqrt)
         external
     {
         g.validUntil = 0;
-        _emitEnded(slot, _close(b, l, env, slot, settleSqrt, _unitsValue(env, l.units, settleSqrt)));
+        uint256 value = _unitsValue(env, l.units, settleSqrt);
+        uint256 end = uint256(l.openedAt) + MIN_TERM;
+        if (block.timestamp < end) {
+            _chargeRent(b, l, slot, value);
+            uint256 rest = value * l.rentPips * (end - block.timestamp) / (1e6 * YEAR);
+            if (rest > l.bond) rest = l.bond;
+            if (rest > 0) {
+                l.bond -= rest;
+                b.totalBond -= rest;
+                b.idle1 += rest;
+                emit RentPaid(slot, rest);
+            }
+        }
+        _emitEnded(slot, _close(b, l, env, slot, settleSqrt, value));
     }
 
     /// @notice Ends a lease and returns the split, for a caller that reports it its own way.
@@ -224,7 +242,8 @@ library LeaseLogic {
         // a bid that fails that, or no longer covers its bond, leaves the incumbent untouched
         bool outbids = l.manager == address(0)
             || _beats(_roll(pending.units, pending.rentPips), _roll(l.units, l.rentPips), r.minRaiseBps);
-        if (!outbids || pending.bond < _minBond(env, pending.units, r)) {
+        // 1% slack, so a small price move between bid and takeover cannot void a minimum bond
+        if (!outbids || pending.bond * 100 < _minBond(env, pending.units, r) * 99) {
             _refund(b, pending, env, slot);
             emit BidVoided(slot, to);
             return;
@@ -272,7 +291,8 @@ library LeaseLogic {
         Env memory env,
         uint256 maxLeases,
         uint160 sv,
-        uint256 need
+        uint256 need,
+        bool quiet
     ) external {
         uint256 got;
         while (got < need) {
@@ -289,6 +309,8 @@ library LeaseLogic {
                 _shrink(b, l, env, slot, uint128(du), sv);
             }
         }
+        // at a pushed price the capital waits idle, and the withdrawal is paid from it by value
+        if (!quiet) return;
         uint128 liq = _repassivate(b, env);
         if (liq > 0) emit Repassivated(liq);
     }
@@ -450,7 +472,7 @@ library LeaseLogic {
     /// not gone through, for instance because the takeover would breach the share cap.
     function cancelBid(Book storage b, Bid storage pending, Env memory env, uint256 slot, address caller) external {
         if (pending.bidder == address(0)) revert NoBid();
-        if (pending.bidder != caller || block.timestamp < pending.readyAt) revert NotReady();
+        if (pending.bidder != caller || block.timestamp < pending.readyAt + CANCEL_GRACE) revert NotReady();
         _refund(b, pending, env, slot);
     }
 

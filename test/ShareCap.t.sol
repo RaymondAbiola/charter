@@ -68,6 +68,11 @@ contract ShareCapTest is Fixture {
         vm.expectRevert(Charter.NotReady.selector);
         charter.cancelBid(0);
 
+        // the bidder waits out the grace period, in which anyone could still activate
+        vm.prank(carol);
+        vm.expectRevert(Charter.NotReady.selector);
+        charter.cancelBid(0);
+        _warp(1 days);
         vm.prank(carol);
         charter.cancelBid(0);
         assertEq(manager.balanceOf(carol, currency1.toId()), bond, "escrow back as claims");

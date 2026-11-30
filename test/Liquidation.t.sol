@@ -214,4 +214,43 @@ contract LiquidationTest is Fixture {
         charter.repassivate();
         assertGt(charter.passiveLiquidity(), before);
     }
+
+    /// A lease can be underwater for a block or two before the anchors let it close. A depositor
+    /// who leaves in that window pays their share of the shortfall it will book, so the one who
+    /// stays is not left with all of it, and deposits wait until it is booked.
+    function test_leavingBeforeTheShortfallIsBookedDoesNotDodgeIt() public {
+        uint256 same = charter.balanceOf(alice);
+        vm.prank(carol);
+        charter.deposit(same, type(uint256).max, type(uint256).max, carol);
+        _open(charter.minBond(UNITS), 600);
+        _nextBlock();
+        _swapAs(mallory, true, -900e18);
+        _nextBlock();
+        _swapAs(mallory, true, -1e15);
+        assertEq(charter.lease(0).manager, bob, "still open while the anchor catches up");
+        (,,, int256 equity) = charter.leaseAccount(0);
+        assertLt(equity, 0, "and already short");
+
+        vm.prank(mallory);
+        vm.expectRevert(Charter.LeaseUnderwater.selector);
+        charter.deposit(1e18, type(uint256).max, type(uint256).max, mallory);
+
+        uint160 ref = _sqrt();
+        uint256 a0 = currency0.balanceOf(alice);
+        uint256 a1 = currency1.balanceOf(alice);
+        uint256 shares = charter.balanceOf(alice);
+        vm.prank(alice);
+        charter.withdraw(shares, 0, 0, alice);
+        uint256 aliceGot = _value(currency0.balanceOf(alice) - a0, currency1.balanceOf(alice) - a1, ref);
+
+        _nextBlock();
+        charter.liquidate(0);
+        assertGt(charter.uncovered(), 0, "the shortfall is booked");
+        uint256 c0 = currency0.balanceOf(carol);
+        uint256 c1 = currency1.balanceOf(carol);
+        vm.prank(carol);
+        charter.withdraw(shares, 0, 0, carol);
+        uint256 carolGot = _value(currency0.balanceOf(carol) - c0, currency1.balanceOf(carol) - c1, ref);
+        assertApproxEqRel(aliceGot, carolGot, 2e15, "both paid the same share of it");
+    }
 }

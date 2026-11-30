@@ -128,6 +128,7 @@ contract Charter is BaseHook, IUnlockCallback, ERC20 {
     error NoBid();
     error ShareCapExceeded();
     error ZeroAmount();
+    error LeaseUnderwater();
 
     event Bound(PoolId indexed id, uint160 sqrtPriceX96);
     event Deposit(address indexed payer, address indexed to, uint256 shares, uint256 amount0, uint256 amount1);
@@ -411,6 +412,7 @@ contract Charter is BaseHook, IUnlockCallback, ERC20 {
 
     function _deposit(bytes memory args) internal returns (bytes memory) {
         (address payer, uint256 shares, address to) = abi.decode(args, (address, uint256, address));
+        if (_shortfall() > 0) revert LeaseUnderwater();
         uint256 supply = totalSupply();
         (uint256 r0, uint256 r1) = _settleLeases();
         (uint256 amount0, uint256 amount1) =
@@ -432,7 +434,7 @@ contract Charter is BaseHook, IUnlockCallback, ERC20 {
         _recallFor(shares, supply);
         (uint256 r0, uint256 r1) = _settleLeases();
         (uint256 out0, uint256 out1) =
-            VaultLogic.withdraw(_book, _env(), to, shares, supply, r0, r1, settlementSqrtPrice());
+            VaultLogic.withdraw(_book, _env(), to, shares, supply, r0, r1, settlementSqrtPrice(), _shortfall() * shares / supply);
         emit Withdraw(owner, to, shares, out0, out1);
         return abi.encode(out0, out1);
     }
@@ -443,9 +445,21 @@ contract Charter is BaseHook, IUnlockCallback, ERC20 {
         uint256 passive = _book.passiveLiquidity;
         uint256 dl = FullMath.mulDiv(passive + _book.leasedUnits, shares, supply);
         if (dl <= passive) return;
-        if (!_quiet()) revert NotReady();
         uint256 need = (dl - passive) * 1001 / 1000 + 1;
-        LeaseLogic.recall(_book, _leases, _guards, _env(), maxLeases, settlementSqrtPrice(), need);
+        LeaseLogic.recall(_book, _leases, _guards, _env(), maxLeases, settlementSqrtPrice(), need, _quiet());
+    }
+
+    /// @dev What every open lease would leave uncovered if it closed now, at the settlement price. A
+    /// lease can sit underwater for a block or two before it closes, and in that window this is what
+    /// leavers are charged and why deposits wait, so the loss falls on everyone pro rata.
+    function _shortfall() internal view returns (uint256 total) {
+        if (_book.leasedUnits == 0) return 0;
+        uint160 sv = settlementSqrtPrice();
+        for (uint256 slot; slot < maxLeases; ++slot) {
+            if (_leases[slot].manager == address(0)) continue;
+            (,,, int256 equity) = ViewLogic.leaseAccount(_book, _leases[slot], _env(), slot, sv);
+            if (equity < 0) total += uint256(-equity);
+        }
     }
 
     /// @dev Pays leases' rent and what fee debt they can cover before depositors come or go, and
@@ -626,6 +640,9 @@ contract Charter is BaseHook, IUnlockCallback, ERC20 {
         _key = key;
         poolId = key.toId();
         bound = true;
+        // the first swap block has an anchor too
+        blockStartSqrt = sqrtPriceX96;
+        priorStartSqrt = sqrtPriceX96;
         emit Bound(poolId, sqrtPriceX96);
         return BaseHook.beforeInitialize.selector;
     }
