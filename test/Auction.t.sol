@@ -301,4 +301,24 @@ contract AuctionTest is Fixture {
         charter.activate(0);
         assertEq(charter.lease(0).manager, carol);
     }
+
+    /// A bid wins on size, then its bidder withdraws the capital it needed before the takeover. It
+    /// is voided rather than opened smaller, so it cannot win on units it will not take.
+    function test_aBidThatCanNoLongerGetItsSizeIsVoided() public {
+        vm.prank(mallory);
+        charter.deposit(5000e18, type(uint256).max, type(uint256).max, mallory);
+        uint256 bond = charter.minBond(5900e18);
+        vm.prank(mallory);
+        charter.bid(0, 5900e18, 3000, bond, -1200, 1200);
+        uint256 shares = charter.balanceOf(mallory);
+        vm.prank(mallory);
+        charter.withdraw(shares, 0, 0, mallory);
+        _ready();
+        vm.recordLogs();
+        charter.activate(0);
+        assertEq(charter.lease(0).manager, bob, "the incumbent stays");
+        assertEq(charter.pendingBid(0).bidder, address(0), "the bid is refunded");
+        assertTrue(_hasLog(vm.getRecordedLogs(), Charter.BidVoided.selector));
+        _ledger();
+    }
 }

@@ -251,6 +251,36 @@ contract LiquidationTest is Fixture {
         vm.prank(carol);
         charter.withdraw(shares, 0, 0, carol);
         uint256 carolGot = _value(currency0.balanceOf(carol) - c0, currency1.balanceOf(carol) - c1, ref);
-        assertApproxEqRel(aliceGot, carolGot, 2e15, "both paid the same share of it");
+        assertApproxEqRel(aliceGot, carolGot, 1e14, "both paid the same share of it");
+    }
+
+    /// The same, but leaving inside the crash block itself, where the clamp still hides the loss.
+    /// The shortfall is also valued at spot, so the early leaver still pays their share.
+    function test_leavingInTheCrashBlockDoesNotDodgeTheLoss() public {
+        uint256 same = charter.balanceOf(alice);
+        vm.prank(carol);
+        charter.deposit(same, type(uint256).max, type(uint256).max, carol);
+        _open(charter.minBond(UNITS), 600);
+        _nextBlock();
+        _swapAs(mallory, true, -900e18);
+
+        uint160 ref = _sqrt();
+        uint256 a0 = currency0.balanceOf(alice);
+        uint256 a1 = currency1.balanceOf(alice);
+        vm.prank(alice);
+        charter.withdraw(same, 0, 0, alice);
+        uint256 aliceGot = _value(currency0.balanceOf(alice) - a0, currency1.balanceOf(alice) - a1, ref);
+
+        _nextBlock();
+        _swapAs(mallory, true, -1e15);
+        _nextBlock();
+        charter.liquidate(0);
+        assertGt(charter.uncovered(), 0, "the shortfall is booked");
+        uint256 c0 = currency0.balanceOf(carol);
+        uint256 c1 = currency1.balanceOf(carol);
+        vm.prank(carol);
+        charter.withdraw(same, 0, 0, carol);
+        uint256 carolGot = _value(currency0.balanceOf(carol) - c0, currency1.balanceOf(carol) - c1, ref);
+        assertApproxEqRel(aliceGot, carolGot, 1e14, "both paid the same share of it");
     }
 }

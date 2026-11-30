@@ -452,13 +452,21 @@ contract Charter is BaseHook, IUnlockCallback, ERC20 {
     /// @dev What every open lease would leave uncovered if it closed now, at the settlement price. A
     /// lease can sit underwater for a block or two before it closes, and in that window this is what
     /// leavers are charged and why deposits wait, so the loss falls on everyone pro rata.
-    function _shortfall() internal view returns (uint256 total) {
+    /// @dev In full-range units, each measured at the price it was valued at: the clamp hides a
+    /// crash in the block it happens, so each lease counts at the worse of clamped price and spot.
+    function _shortfall() internal view returns (uint256 units) {
         if (_book.leasedUnits == 0) return 0;
-        uint160 sv = settlementSqrtPrice();
+        uint160[2] memory at = [settlementSqrtPrice(), _spot()];
         for (uint256 slot; slot < maxLeases; ++slot) {
             if (_leases[slot].manager == address(0)) continue;
-            (,,, int256 equity) = ViewLogic.leaseAccount(_book, _leases[slot], _env(), slot, sv);
-            if (equity < 0) total += uint256(-equity);
+            uint256 worst;
+            for (uint256 i; i < 2; ++i) {
+                (,,, int256 e) = ViewLogic.leaseAccount(_book, _leases[slot], _env(), slot, at[i]);
+                if (e >= 0) continue;
+                uint256 u = FullMath.mulDiv(uint256(-e), 1e18, ViewLogic.unitsValue(_env(), 1e18, at[i]));
+                if (u > worst) worst = u;
+            }
+            units += worst;
         }
     }
 

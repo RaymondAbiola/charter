@@ -70,7 +70,7 @@ library VaultLogic {
         uint256 r0,
         uint256 r1,
         uint160 settleSqrt,
-        uint256 cut
+        uint256 cutUnits
     ) external returns (uint256 out0, uint256 out1) {
         Positions.collectPassive(b, env);
 
@@ -81,11 +81,8 @@ library VaultLogic {
         out1 = want1 < b.idle1 ? want1 : b.idle1;
 
         uint256 perUnit = _valueOfUnits(env, settleSqrt);
-        // the leaver's share of a shortfall not yet booked stays behind, in units
-        if (cut > 0) {
-            uint256 u = FullMath.mulDiv(cut, 1e18, perUnit);
-            dl = dl > u ? dl - u : 0;
-        }
+        // the leaver's share of a shortfall not yet booked stays behind
+        dl = dl > cutUnits ? dl - cutUnits : 0;
         uint256 short = Positions.valueAt(want0 - out0, want1 - out1, settleSqrt);
         uint256 passive = b.passiveLiquidity;
         if (dl > passive) {

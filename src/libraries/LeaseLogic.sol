@@ -242,8 +242,13 @@ library LeaseLogic {
         // a bid that fails that, or no longer covers its bond, leaves the incumbent untouched
         bool outbids = l.manager == address(0)
             || _beats(_roll(pending.units, pending.rentPips), _roll(l.units, l.rentPips), r.minRaiseBps);
-        // 1% slack, so a small price move between bid and takeover cannot void a minimum bond
-        if (!outbids || pending.bond * 100 < _minBond(env, pending.units, r) * 99) {
+        // 1% slack, so a small price move between bid and takeover cannot void a minimum bond.
+        // A bid that won on size must still get that size: if capital left since, it is voided
+        // rather than shrunk, so it cannot win on units it will not take.
+        if (
+            !outbids || pending.bond * 100 < _minBond(env, pending.units, r) * 99
+                || uint256(pending.units) * 1000 > (uint256(l.units) + b.passiveLiquidity) * 1001
+        ) {
             _refund(b, pending, env, slot);
             emit BidVoided(slot, to);
             return;
