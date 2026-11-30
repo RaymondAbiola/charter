@@ -14,7 +14,7 @@ Replayed block by block through Charter's rules, three real mainnet vaults that 
 | Theme | UHI-11, Active Management and Curated Liquidity |
 | Network | Unichain Sepolia, hook [`0x0E7639C1B56FdF7Df46E8a0aD0B680737FF7E0c0`](https://sepolia.uniscan.xyz/address/0x0E7639C1B56FdF7Df46E8a0aD0B680737FF7E0c0), verified |
 | Contracts | One hook plus four delegatecall libraries, every one under the 24 KB limit |
-| Tests | 136 tests, including 5 invariants, 9 attack scenarios and a twin-pool benchmark; 98.6% line coverage |
+| Tests | 140 tests, including 5 invariants, 9 attack scenarios and a twin-pool benchmark; 99.0% line coverage |
 | Frontend | Next.js app wired to the live contracts, with read-only and fork-based browser tests ([`frontend/`](frontend/)) |
 | Evidence | A study of four real mainnet vaults that sets the design, and a block-level replay of the same vaults as Charter leases ([`analysis/`](analysis/)) |
 
@@ -171,11 +171,11 @@ Rent accrues every second on the leased units' value and is collected lazily, wh
 
 ### An auction that cannot be gamed cheaply
 
-A bid must pay at least 5% more rent a year in total, rate times units, than both the current lease and any pending bid. Rent must be above zero and at most 100% a year. An independent audit found that an earlier version compared rates alone: a dust-sized bid at a 5% higher rate could take over a large lease, and dust leases at the highest rate could lock every slot. Comparing rent in total fixes both, and [`test/Auction.t.sol`](test/Auction.t.sol) checks each case. The bond is escrowed, and an outbid bidder is refunded at once. Activation waits five minutes, and must happen in a block where the price has barely moved, so a takeover cannot be timed against a push. At activation the hook re-checks the bid against whoever holds the slot now. A pre-deploy review caught a bug here: a stale 6% bid placed against a 5% lease could displace a newer 10% lease. The fix and its regression test are in [`test/Auction.t.sol`](test/Auction.t.sol). A dust swap in every block cannot stall activation either.
+A bid must pay at least 5% more rent a year in total, rate times units, than both the current lease and any pending bid. Rent must be above zero and at most 100% a year. An independent audit found that an earlier version compared rates alone: a dust-sized bid at a 5% higher rate could take over a large lease, and dust leases at the highest rate could lock every slot. Comparing rent in total fixes both, and [`test/Auction.t.sol`](test/Auction.t.sol) checks each case. A second audit found that a winning bidder could take the slot and leave at once, evicting the manager for a few seconds of rent. A lease now pays rent for at least seven days: leaving earlier takes the rest of that rent from the bond. A ready bid stays open for a day before its bidder can cancel it, so anyone can hold a bidder to its offer, and a small price move between bid and takeover no longer voids a bid posted at the minimum bond. The bond is escrowed, and an outbid bidder is refunded at once. Activation waits five minutes, and must happen in a block where the price has barely moved, so a takeover cannot be timed against a push. At activation the hook re-checks the bid against whoever holds the slot now. A pre-deploy review caught a bug here: a stale 6% bid placed against a 5% lease could displace a newer 10% lease. The fix and its regression test are in [`test/Auction.t.sol`](test/Auction.t.sol). A dust swap in every block cannot stall activation either.
 
 ### Deposits and withdrawals while capital is out
 
-Shares price everything the vault owns, including receivables. Before any deposit or withdrawal, every lease's rent is collected and its fee debt paid from what it holds, which leaves the manager's equity unchanged. A withdrawal is paid by value from idle tokens and passive liquidity. If passive is short, the hook first recalls capital, in a block where the price has barely moved: it shrinks or closes the lease paying the least rent and settles the slice at exactly what those units owe. The manager's equity is unchanged by a recall.
+Shares price everything the vault owns, including receivables. Before any deposit or withdrawal, every lease's rent is collected and its fee debt paid from what it holds, which leaves the manager's equity unchanged. A withdrawal is paid by value from idle tokens and passive liquidity. If passive is short, the hook first recalls capital: it shrinks or closes the lease paying the least rent and settles the slice at exactly what those units owe. The manager's equity is unchanged by a recall. If the price has been pushed, the recalled capital is not re-added at spot; it waits idle and pays the withdrawal by value.
 
 ### Fitting under 24 KB
 
@@ -183,11 +183,11 @@ The hook owns every position, so the flows had to run in its context. They live 
 
 | Contract | Runtime size |
 | --- | --- |
-| `Charter` (hook and LP token) | 21,121 B |
-| `LeaseLogic` | 16,660 B |
+| `Charter` (hook and LP token) | 21,550 B |
+| `LeaseLogic` | 17,054 B |
 | `RiskLogic` | 7,604 B |
 | `ViewLogic` | 6,324 B |
-| `VaultLogic` | 5,894 B |
+| `VaultLogic` | 6,090 B |
 
 ---
 
@@ -198,22 +198,22 @@ Measured by [`test/Gas.t.sol`](test/Gas.t.sol) through the test router, with eve
 | Pool state | Swap gas | Over a hookless pool |
 | --- | --- | --- |
 | No hook | 73,171 | |
-| Charter, no leases | 98,551 | +25,380 |
-| Charter, 1 lease, guard holding | 147,825 | +74,654 |
-| 2 leases, guards holding | 159,661 | +86,490 |
-| 3 leases, guards holding | 171,497 | +98,326 |
-| 4 leases, guards holding | 183,524 | +110,353 |
-| 1 lease, full check | 209,559 | |
-| 4 leases, full check | 430,788 | |
+| Charter, no leases | 101,357 | +28,186 |
+| Charter, 1 lease, guard holding | 147,861 | +74,690 |
+| 2 leases, guards holding | 159,727 | +86,556 |
+| 3 leases, guards holding | 171,593 | +98,422 |
+| 4 leases, guards holding | 183,650 | +110,479 |
+| 1 lease, full check | 209,595 | |
+| 4 leases, full check | 430,914 | |
 
-The guarded path is the normal one: each extra lease adds about 12,000 gas. A full check happens when a lease's guard expires, after at most a day, or when price or fees leave its budget, and it re-arms the guard for the swaps that follow. With no leases open, Charter adds about 25,000 gas to a swap. These are first swaps of a block, which also record the opening price.
+The guarded path is the normal one: each extra lease adds about 12,000 gas. A full check happens when a lease's guard expires, after at most a day, or when price or fees leave its budget, and it re-arms the guard for the swaps that follow. With no leases open, Charter adds about 28,000 gas to a swap. These are first swaps of a block, which also record the opening price.
 
 ---
 
 ## Security and testing
 
 ```bash
-forge test                                  # 136 tests
+forge test                                  # 140 tests
 forge test --match-path test/Gas.t.sol -vv  # the gas table above
 forge test --match-path test/Twin.t.sol -vv # the twin-pool table above
 forge coverage --ir-minimum --report summary --no-match-coverage "(^test|^script|^lib/)"
@@ -233,7 +233,7 @@ forge coverage --ir-minimum --report summary --no-match-coverage "(^test|^script
 - **Twin pool:** the passive benchmark against a real counterfactual, plus a fuzz test of the bracket.
 - **Guard soundness:** a fuzz test that a lease inside its armed band is never liquidatable.
 - **Regressions:** the bugs found in review have tests that fail on the old code.
-- **Coverage:** 98.6% of lines, 96.8% of statements, 99.3% of functions and 77.0% of branches across `src/`.
+- **Coverage:** 99.0% of lines, 97.1% of statements, 99.3% of functions and 78.1% of branches across `src/`.
 - **Static analysis:** `slither . --filter-paths "lib/|test/|script/" --exclude-informational --exclude-optimization` reports 42 Low and Medium findings and no High. We reviewed each one. They are fields deliberately ignored from `getSlot0`, view functions that return a library call directly, locals that start at zero on purpose, ERC-6909 transfers (which revert rather than return false), events emitted after calls to the PoolManager, and intended timestamp checks. None is a bug.
 - **No admin.** Charter has no owner, no upgrade path and no pause. Every parameter is immutable from deployment. Nobody can change the terms a depositor or manager signed up to, at the cost of having no emergency brake.
 
@@ -262,6 +262,8 @@ No callback changes a swap's amounts. A trader pays exactly what they would pay 
 | Share cap | 5% of active liquidity | Keeps the passive estimate within a few percent of the truth (see the twin-pool table); limits leasable capital to the amounts in the capacity table |
 | Minimum raise | 5% of the higher yearly rent, rate times units | A bid must pay depositors more in total, so dust cannot displace a large lease |
 | Rent | Above 0, at most 100% a year | Every lease pays something, and no rate is out of a rival's reach |
+| Minimum term | 7 days of rent | Taking a slot and leaving at once costs a week of rent, so a bid cannot evict for free |
+| Cancel grace | 1 day after a bid is ready | Anyone can activate a ready bid before its bidder can withdraw it |
 | Takeover delay | 5 minutes | Gives the incumbent time to respond and stops timing a takeover against a push |
 | Pool fee | 0.30% | |
 
@@ -341,7 +343,7 @@ Without `POOL_MANAGER` set, `Deploy.s.sol` also deploys a fresh PoolManager, whi
 ## Honest limits
 
 - **Rent depends on managers having an edge.** The study found market-making skill close to passive for all four vaults. If no manager can beat the benchmark, nobody bids, and Charter is simply a passive full-range vault. Depositors lose nothing against passive by finding out. Charter is the safe way to learn whether a manager is worth paying, not a promise that one is. The natural bidder is a market maker that hedges its range's price exposure elsewhere, on a centralised exchange for example, so its result against the debt is its fees minus loss-versus-rebalancing, above what full-range capital earns. Run hedged, the four studied vaults would have been 1.2 to 2.5 points behind that, so none of them would have paid rent and their depositors would simply have stayed passive. We have not shown a strategy that would bid.
-- **A fast crash can outrun the bond.** A move far past a lease's range can leave a shortfall bigger than its bond by the time the lease closes, a block or two later. Depositors share it pro rata, because the vault simply holds less, so every share is worth slightly less and no depositor is singled out. The running total is public as `uncovered()`. A test shows it happening rather than pretending it cannot. The bond and the 1% margin absorb ordinary moves; how often a gap outruns them depends on the manager's range and on the market. In the block-level replay of the four mainnet vaults, it did not happen once.
+- **A fast crash can outrun the bond.** A move far past a lease's range can leave a shortfall bigger than its bond by the time the lease closes, a block or two later. Depositors share it pro rata, because the vault simply holds less, so every share is worth slightly less. A lease can sit underwater for a block or two before it closes; in that window a withdrawal is charged its share of the shortfall the lease would book, and deposits wait, so leaving early does not dodge the loss. An independent audit found that an earlier version let the first to leave escape it; [`test/Liquidation.t.sol`](test/Liquidation.t.sol) now checks that a depositor leaving in the window and one leaving after the close take the same loss. The running total is public as `uncovered()`. A test shows it happening rather than pretending it cannot. The bond and the 1% margin absorb ordinary moves; how often a gap outruns them depends on the manager's range and on the market. In the block-level replay of the four mainnet vaults, it did not happen once.
 - **The passive benchmark is an estimate.** It sits within a few percent of the truth on the fee part, at the capped share, and leans toward the depositor.
 - **The share cap is checked when a lease is placed, rebalanced or taken over,** not as other LPs come and go. If outside liquidity leaves, a lease can end up above 5% until its next change. In the twin tests, a larger share pushed the estimate's error further toward overcharging the manager, not toward depositors: +5.89% at a 7.9% share and +22.57% at 24.7%. So the cost of a breach falls mainly on the manager. Placement itself can also be gamed: liquidity added and removed in the same transaction as `openLease` lets a lease start far above the cap. Twin runs at 47 to 70% of active liquidity overcharged the manager by 9% to 240% of the fee and never undercharged, so a manager who games the cap pays for it.
 - **Settlement trusts recent opening prices.** A lease closes only when it fails near the opening prices of two consecutive swap blocks. Someone who controls the order of a whole block, such as a sequencer, could still hold a pushed price through it. Beyond that, Charter trusts the pool's price like any onchain LP position does, and has no external oracle.
@@ -349,7 +351,7 @@ Without `POOL_MANAGER` set, `Deploy.s.sol` also deploys a fresh PoolManager, whi
 - **Anyone can initialize the pool.** The hook binds to the first pool created with its key, at whatever price that transaction sets. The deploy script initializes it in the same run.
 - **No native ETH.** The pool uses ERC-20 tokens; a WETH wrapper would be a small addition.
 - **A static-fee pool would work too.** Nothing in the design needs a dynamic fee; the hook only needs to know the fee. A static-fee deployment would be a small change to the pool key and the bind check.
-- **Some upkeep needs a caller.** Swaps run every check, but four calls are left to anyone: `repassivate` puts capital freed by a liquidation or exit back at full range, `activate` settles a ready takeover, `collectRent` moves rent from the bond, and `liquidate` closes a lease whose bond rent has eaten while nobody trades. Until someone calls `repassivate`, freed capital sits idle and earns no fees. The app shows idle capital on its overview with a button that anyone can press to return it. A keeper could run all four; this build does not include one. Withdrawals that need a recall wait for a quiet price, which the first transaction of any block always has, so stalling them would mean moving the price first in every block.
+- **Some upkeep needs a caller.** Swaps run every check, but four calls are left to anyone: `repassivate` puts capital freed by a liquidation or exit back at full range, `activate` settles a ready takeover, `collectRent` moves rent from the bond, and `liquidate` closes a lease whose bond rent has eaten while nobody trades. Until someone calls `repassivate`, freed capital sits idle and earns no fees. The app shows idle capital on its overview with a button that anyone can press to return it. A keeper could run all four; this build does not include one. A push ahead of a withdrawal cannot block it: at a pushed price the recalled capital waits idle instead of being re-added at spot, and the withdrawal is paid from it by value.
 - **Partner integrations:** none. Charter is built on Uniswap v4 and deployed on Unichain only.
 
 ## Prior art

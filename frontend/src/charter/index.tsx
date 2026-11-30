@@ -286,8 +286,8 @@ function IdleCapital() {
       <p>
         <b>{money(idle.value)}</b> of depositor capital sits outside the pool,
         from a closed lease or paid rent, and earns no fees.{" "}
-        {money(idle.returnable)} of it can return to full range now. Anyone
-        can do it.
+        {money(idle.returnable)} of it can return to full range now. Anyone can
+        do it.
       </p>
       <button
         type="button"
@@ -996,15 +996,16 @@ function Leases() {
               >
                 {takeover.pending ? WAITING : "Activate takeover →"}
               </button>
-              {account?.toLowerCase() === bid.manager.toLowerCase() && (
-                <button
-                  className="c-text-button"
-                  disabled={takeover.pending}
-                  onClick={() => void takeover.cancel(bid.slot)}
-                >
-                  Cancel bid
-                </button>
-              )}
+              {account?.toLowerCase() === bid.manager.toLowerCase() &&
+                bid.takeoverAt + CANCEL_GRACE_MS <= now && (
+                  <button
+                    className="c-text-button"
+                    disabled={takeover.pending}
+                    onClick={() => void takeover.cancel(bid.slot)}
+                  >
+                    Cancel bid
+                  </button>
+                )}
               {!account && (
                 <small className="c-takeover-hint">
                   Connect a wallet to activate takeover.
@@ -1122,6 +1123,10 @@ function Leases() {
     </>
   );
 }
+// the hook's minimum term and the grace before a bidder may cancel a ready bid
+const MIN_TERM_MS = 7 * 86_400_000;
+const CANCEL_GRACE_MS = 86_400_000;
+
 /** Payouts arrive as PoolManager claims, which a wallet cannot spend until they are redeemed. */
 function Claims() {
   const c = useClaims();
@@ -1156,7 +1161,7 @@ function Claims() {
 }
 
 function Manager() {
-  const { account, connect } = useSnapshot();
+  const { account, connect, now } = useSnapshot();
   const form = useManagerForm();
   if (!account)
     return (
@@ -1270,6 +1275,8 @@ function Manager() {
             <p>
               Settle the obligation. End the lease and move the capital back to
               passive.
+              {lease.openedAt + MIN_TERM_MS > now &&
+                " Leaving before day 7 pays the rest of a week's rent from the bond."}
             </p>
             {form.confirmExit ? (
               <>

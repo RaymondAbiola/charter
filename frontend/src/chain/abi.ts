@@ -2965,6 +2965,11 @@ export const charterAbi = [
   },
   {
     type: "error",
+    name: "LeaseUnderwater",
+    inputs: [],
+  },
+  {
+    type: "error",
     name: "NoBid",
     inputs: [],
   },

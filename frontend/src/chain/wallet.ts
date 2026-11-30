@@ -102,6 +102,8 @@ const messages: Record<string, string> = {
   BidTooLow:
     "A bid must pay at least 5% more rent a year, in total, than the current lease and any pending bid. Raise the rate or lease more capital.",
   BadRent: "Set an annual rent above 0% and no higher than 100%.",
+  LeaseUnderwater:
+    "A lease is underwater and about to be closed. Deposits wait until its shortfall is booked, usually a block or two.",
   NoBid: "There is no bid on that slot.",
   ShareCapExceeded:
     "This would make Charter more than 5% of the pool's active liquidity. Lease less or widen the range.",

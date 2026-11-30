@@ -63,9 +63,10 @@ Every action is simulated against the chain before your wallet is asked to sign,
 | Open lease (empty slot)            | `openLease`                                                  |
 | Place bid (leased slot)            | `bid`, which escrows the bond                                |
 | Activate takeover                  | `activate`, open to anyone once the delay has passed         |
-| Cancel bid                         | `cancelBid`, for the bidder after the delay                  |
+| Cancel bid                         | `cancelBid`, for the bidder a day after the bid is ready     |
 | Rebalance range, Top up bond, Exit | `rebalance`, `topUpBond`, `exitLease`                        |
 | Return idle capital to full range  | `repassivate`, open to anyone                                |
+| Redeem claims                      | PoolManager `approve` for the claim if needed, then `redeem` |
 | Mint test tokens                   | `mint` on each test token                                    |
 
 Price ranges are entered in USDC per WETH and snapped to the pool's 60-tick spacing on submit. Capital is entered in USDC and converted to the hook's units at the settlement price.
@@ -125,9 +126,10 @@ Its wallet refuses every transaction, so it cannot spend anything.
 11. skip the five-minute delay on the fork, then activate the takeover
 12. rebalance
 13. top up the bond
-14. exit
-15. return the freed capital to full range from the overview
-16. disconnect, reload to confirm it stays disconnected, then reconnect
+14. exit, which pays the rest of the seven-day minimum term from the bond
+15. redeem the exit's PoolManager claims for tokens
+16. return the freed capital to full range from the overview
+17. disconnect, reload to confirm it stays disconnected, then reconnect
 
 It needs Foundry's `anvil` on the path. Nothing it does reaches the real chain.
 
