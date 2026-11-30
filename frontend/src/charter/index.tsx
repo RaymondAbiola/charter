@@ -196,7 +196,21 @@ export function Charter({ screen }: { screen: Screen }) {
             <span>UHI-11 / UNISWAP V4</span>
             <p>
               Live on Unichain Sepolia with test tokens. The study figures are
-              historical observations.
+              historical observations.{" "}
+              <a
+                href="https://github.com/RaymondAbiola/charter"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Source on GitHub ↗
+              </a>{" "}
+              <a
+                href={`${deployment.explorer}/address/${deployment.charter}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Hook on Uniscan ↗
+              </a>
             </p>
           </footer>
         </main>
