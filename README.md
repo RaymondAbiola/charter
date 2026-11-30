@@ -15,6 +15,7 @@ Replayed block by block through Charter's rules, three real mainnet vaults that 
 | Network | Unichain Sepolia, hook [`0x705e45579705A7E47e274B9255039Fb6189de0C0`](https://sepolia.uniscan.xyz/address/0x705e45579705A7E47e274B9255039Fb6189de0C0), verified |
 | Contracts | One hook plus four delegatecall libraries, every one under the 24 KB limit |
 | Tests | 142 tests, including 5 invariants, 9 attack scenarios and a twin-pool benchmark; 98.7% line coverage |
+| Security | No paid audit. Four security reviews; every finding, its fix or stated limit, and its test in [`docs/security-reviews.md`](docs/security-reviews.md) |
 | Frontend | Next.js app wired to the live contracts, with read-only and fork-based browser tests ([`frontend/`](frontend/)) |
 | Evidence | A study of four real mainnet vaults that sets the design, and a block-level replay of the same vaults as Charter leases ([`analysis/`](analysis/)) |
 
@@ -84,7 +85,7 @@ flowchart LR
     S[Every swap] --> H{afterSwap}
     H -- accrue passive debt --> V
     H -- check each lease --> L1
-    L1 -- "underwater at spot and at the clamped price, closed" --> V
+    L1 -- "underwater at spot and at both clamped prices, closed" --> V
 ```
 
 **Depositors** call `deposit` and receive Charter LP shares, an ERC-20 claim on a slice of everything the vault owns. That covers the passive position, every leased unit owed back, unpaid fee debt and rent due. `withdraw` pays out that slice. If the passive position is too small to pay a withdrawal, the hook recalls capital from the lease paying the least rent.
@@ -97,7 +98,7 @@ flowchart LR
 
 The manager keeps everything the range earns beyond that. They can `rebalance` to a new range, `topUpBond`, or `exitLease`, which settles the books and returns any surplus to them.
 
-**Anyone** can take over a slot. `bid` offers higher rent and escrows a new bond. After a five-minute delay, anyone can call `activate` in a block where the price has barely moved, which settles the incumbent and opens the new lease. Rent is set by competition between managers, not by governance.
+**Anyone** can take over a slot. `bid` offers more rent a year in total, rate times units, and escrows a new bond. After a five-minute delay, anyone can call `activate` in a block where the price has barely moved, which settles the incumbent and opens the new lease. Rent is set by competition between managers, not by governance.
 
 ### Inside every swap
 
@@ -235,7 +236,7 @@ forge coverage --ir-minimum --report summary --no-match-coverage "(^test|^script
 - **Regressions:** the bugs found in review have tests that fail on the old code.
 - **Coverage:** 98.7% of lines, 96.8% of statements, 99.3% of functions and 76.9% of branches across `src/`.
 - **Security reviews:** no paid audit. Four security reviews, a peer review and three internal reviews each run from a clean context, found bugs in the auction, liquidation and withdrawal paths. Every finding, its fix or stated limit, and the test that proves the fix are in [`docs/security-reviews.md`](docs/security-reviews.md). The final round found no Critical or High issue.
-- **Static analysis:** `slither . --filter-paths "lib/|test/|script/" --exclude-informational --exclude-optimization` reports 42 Low and Medium findings and no High. We reviewed each one. They are fields deliberately ignored from `getSlot0`, view functions that return a library call directly, locals that start at zero on purpose, ERC-6909 transfers (which revert rather than return false), events emitted after calls to the PoolManager, and intended timestamp checks. None is a bug.
+- **Static analysis:** `slither . --filter-paths "lib/|test/|script/" --exclude-informational --exclude-optimization` reports 46 Low and Medium findings and no High. We reviewed each one. They are fields deliberately ignored from `getSlot0`, view functions that return a library call directly, locals that start at zero on purpose, intended comparisons with zero, ERC-6909 transfers (which revert rather than return false), state and events written after calls into the hook's own libraries or the PoolManager inside an unlock that cannot be re-entered, and intended timestamp checks. None is a bug.
 - **No admin.** Charter has no owner, no upgrade path and no pause. Every parameter is immutable from deployment. Nobody can change the terms a depositor or manager signed up to, at the cost of having no emergency brake.
 
 Identity never comes from a hook callback's `sender`, which inside a hook is the router, not the user. Deposits, leases and bids all go through Charter's own entry points, which use `msg.sender`, and depositor payouts go to the address the caller names.
@@ -248,7 +249,7 @@ Identity never comes from a hook callback's `sender`, which inside a hook is the
 | --- | --- |
 | `beforeInitialize` | Binds the hook to the one pool it was configured for, and rejects any other pool or a second initialization. |
 | `beforeSwap` | Records the block's opening price, snapshots the pool's fee growth in transient storage, and returns the 0.30% fee as an override, so the fee the hook prices debt with is exactly the fee the pool charged. |
-| `afterSwap` | Accrues the passive benchmark, then checks every lease and liquidates any that is underwater at both spot and the clamped price. |
+| `afterSwap` | Accrues the passive benchmark, then checks every lease and liquidates any that is underwater at spot and at spot clamped near the opening prices of this block and the swap block before. |
 
 No callback changes a swap's amounts. A trader pays exactly what they would pay in a plain 0.30% pool.
 
@@ -259,7 +260,7 @@ No callback changes a swap's amounts. A trader pays exactly what they would pay 
 | Lease slots | 4 | Each guarded lease adds about 12,000 gas per swap |
 | Minimum bond | 5% of the leased value | First-loss capital ahead of depositors. A bigger bond widens the guard band and survives bigger moves; a single gap swap can still exceed it (see limits) |
 | Maintenance margin | 1% of what is owed | Closes a lease while it still has equity, so the gap between spot and the settlement price is paid from the bond |
-| Settlement clamp | 1% of the square-root price, about 2% in price | Bounds what a same-block push can do to any valuation |
+| Settlement clamp | 1% of the square-root price, about 2% in price | Bounds what a same-block push can do to any valuation; liquidation also clamps to the previous swap block's opening price, so a push held into the next block cannot close a lease |
 | Share cap | 5% of active liquidity | Keeps the passive estimate within a few percent of the truth (see the twin-pool table); limits leasable capital to the amounts in the capacity table |
 | Minimum raise | 5% of the higher yearly rent, rate times units | A bid must pay depositors more in total, so dust cannot displace a large lease |
 | Rent | Above 0, at most 100% a year | Every lease pays something, and no rate is out of a rival's reach |
@@ -298,7 +299,7 @@ At deployment, [`script/Seed.s.sol`](script/Seed.s.sol) set up the following:
 
 ### Use the app
 
-The app at [charter-lease.vercel.app](https://charter-lease.vercel.app), built from [`frontend/`](frontend/), runs against these contracts. Connect a browser wallet with a little Unichain Sepolia ETH for gas, then mint test tokens with **Get test tokens** in the header. From there you can deposit, open a lease, bid, activate a takeover, rebalance, top up a bond or exit, and watch every number update from the chain. See [`frontend/README.md`](frontend/README.md).
+The app at [charter-lease.vercel.app](https://charter-lease.vercel.app), built from [`frontend/`](frontend/), runs against these contracts. Connect a browser wallet with a little Unichain Sepolia ETH for gas, then mint test tokens with **Get test tokens** in the header. From there you can deposit, open a lease, bid, activate a takeover, rebalance, top up a bond, exit, redeem the claims an exit pays, and return idle capital to full range, and watch every number update from the chain. See [`frontend/README.md`](frontend/README.md).
 
 ### Move the price yourself
 
@@ -337,7 +338,7 @@ forge script script/Deploy.s.sol --rpc-url <rpc> --broadcast --account <keystore
 forge script script/Seed.s.sol   --rpc-url <rpc> --broadcast --account <keystore> --sender <address>
 ```
 
-Without `POOL_MANAGER` set, `Deploy.s.sol` also deploys a fresh PoolManager, which is how it runs on a local anvil chain. Both scripts write and read `deployments/<chainId>.json`.
+On Unichain Sepolia, `Deploy.s.sol` uses Uniswap's PoolManager. Elsewhere, unless `POOL_MANAGER` is set, it deploys a fresh one, which is how it runs on a local anvil chain. It also keeps tWETH as currency0, so bonds and values are in tUSDC. Both scripts write and read `deployments/<chainId>.json`.
 
 ---
 
