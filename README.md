@@ -18,7 +18,7 @@ Every claim here can be checked in a few minutes. Only the last-but-one row need
 | The vault is live | Open the [app](https://charter-lease.vercel.app). Overview reads the vault at a single block, and the Logbook lists every event with its transaction. A liquidation, if one has happened, shows there |
 | The tests pass | `git clone --recursive https://github.com/RaymondAbiola/charter && cd charter && forge test` |
 | The replay reproduces | `python3 analysis/backtest.py` reproduces the replay figures below from the cached archive samples, with no network |
-| The mechanism works | [Move the price yourself](#move-the-price-yourself) and watch a lease close inside a swap |
+| The mechanism works | See the [takeover and liquidation already run on this pool](#a-takeover-and-a-liquidation-on-this-pool), or [move the price yourself](#move-the-price-yourself) and watch a lease close inside a swap |
 | The reviews are real | Every finding, its fix and its test are in [`docs/security-reviews.md`](docs/security-reviews.md) |
 
 Facts at a glance:
@@ -319,6 +319,17 @@ At deployment, [`script/Seed.s.sol`](script/Seed.s.sol) set up the following:
 - one lease of a third of that capital at 5% rent, with twice the minimum bond
 - six swaps
 - a competing 6% bid on the same slot
+
+### A takeover and a liquidation on this pool
+
+Both were then run on the live pool from the deployer wallet. Every figure below is read from the hook's events:
+
+| Step | Transaction | What the chain recorded |
+| --- | --- | --- |
+| Takeover | [`0x1edb…d733`](https://sepolia.uniscan.xyz/tx/0x1edb718a2045231ef2455d90097b64943c8654297fe0b37bcd8c9c35aa84d733), `activate(0)` | The 5% lease ended level with passive: it owed 109,544.65 tUSDC and held 109,547.33, so no bond was used and its bond came back to the manager as claims. The 6% lease opened in its place |
+| Liquidation | [`0x47fa…fa0d`](https://sepolia.uniscan.xyz/tx/0x47fa924a508caea9961fa6fd48aef5137ac4886605f685596ca16f0a8af5fa0d), a plain swap through the router | After the price was stepped down with `Move.s.sol`, the 6% lease owed 93,722.26 tUSDC and held 83,659.51. The hook closed it inside the swap. The bond paid the 10,062.75 gap, about 892 tUSDC of bond came back to the manager, and `uncovered()` stayed 0 |
+
+Both leases belonged to one wallet, and the 6% bid was placed by the seed script, so this shows the mechanism rather than two competing managers. The bond left over, about 892 tUSDC, is close to the 1% margin (about 937 tUSDC): the lease closed while it still had bond, as designed.
 
 ### Use the app
 
