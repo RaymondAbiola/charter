@@ -71,6 +71,14 @@ as "left for future work."
 
 Charter's answer is to stop asking what the manager's liquidity earned and instead fix what every depositor is owed: the full-range passive return, which is the same for everyone. The manager's concentrated position can go in and out of range freely, because what is owed is defined by full-range capital, not by where the manager puts it.
 
+Charter joins the two lines of work above. Managed vaults already run concentrated liquidity, and am-AMM already auctions the management job for rent. Neither has both, with the manager carrying the risk:
+
+| | Who runs the liquidity | How they get the job | Who carries the risk of the range | Concentrated liquidity |
+| --- | --- | --- | --- | --- |
+| Managed vaults (Charm, Arrakis) | A fixed team or strategy | It is their vault | Depositors | Yes |
+| am-AMM (the paper) | The auction winner | Highest rent bid | No range to choose: everything is full range | No, left for future work |
+| **Charter** | The auction winner | Highest rent bid, compared in total | **The manager, through the bond** | **Yes** |
+
 ---
 
 ## How it works
