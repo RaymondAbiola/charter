@@ -25,8 +25,9 @@ Facts at a glance:
 
 | | |
 | --- | --- |
-| Live app | [charter-lease.vercel.app](https://charter-lease.vercel.app), reading and writing the deployed contracts |
+| Live app | [charter-lease.vercel.app](https://charter-lease.vercel.app), reading and writing the deployed contracts. [Slide deck](https://charter-lease.vercel.app/deck) |
 | Theme | UHI-11, Active Management and Curated Liquidity |
+| Partners | **Unichain**: the hook is deployed and live on Unichain Sepolia. **No other partner integrations** |
 | Network | Unichain Sepolia, hook [`0x705e45579705A7E47e274B9255039Fb6189de0C0`](https://sepolia.uniscan.xyz/address/0x705e45579705A7E47e274B9255039Fb6189de0C0), verified |
 | Contracts | One hook plus four delegatecall libraries, every one under the 24 KB limit |
 | Tests | 142 tests, including 5 invariants, 9 attack scenarios and a twin-pool benchmark; 98.7% line coverage |
@@ -391,7 +392,7 @@ On Unichain Sepolia, `Deploy.s.sol` uses Uniswap's PoolManager. Elsewhere, unles
 - **No native ETH.** The pool uses ERC-20 tokens; a WETH wrapper would be a small addition.
 - **A static-fee pool would work too.** Nothing in the design needs a dynamic fee; the hook only needs to know the fee. A static-fee deployment would be a small change to the pool key and the bind check.
 - **Some upkeep needs a caller.** Swaps run every check, but four calls are left to anyone: `repassivate` puts capital freed by a liquidation or exit back at full range, `activate` settles a ready takeover, `collectRent` moves rent from the bond, and `liquidate` closes a lease whose bond rent has eaten while nobody trades. Until someone calls `repassivate`, freed capital sits idle and earns no fees. After a liquidation the freed capital is mostly one token, and full range takes both in equal value, so `repassivate` returns only what the scarcer token allows. On the live pool, after the liquidation above, 27.4 tWETH (about $82,000 at 3,000) stayed idle: still owned by depositors and counted in their shares, but earning no fees until the other token arrives, for example as rent. The app shows idle capital on its overview with a button that anyone can press to return it. A keeper could run all four; this build does not include one. A push ahead of a withdrawal cannot block it: at a pushed price the recalled capital waits idle instead of being re-added at spot, and the withdrawal is paid from it by value.
-- **Partner integrations:** none. Charter is built on Uniswap v4 and deployed on Unichain only.
+- **Partner integrations:** Unichain only, as the network the hook is deployed on. There are no other partner integrations: no oracle, keeper, bridge or partner contract.
 
 ## Prior art
 

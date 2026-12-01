@@ -171,6 +171,71 @@ try {
   assert.equal(await page.title(), "Charter | Liquidity under contract");
   passed.push("legacy /c routes redirect and the title is set");
 
+  // the slide deck: every slide fits, passes accessibility, and the keyboard and buttons move through it
+  for (const width of [1440, 375]) {
+    await page.setViewport({ width, height: 900, deviceScaleFactor: 1 });
+    await page.goto(`${base}/deck`, { waitUntil: "networkidle0" });
+    const label = `/deck at ${width}px`;
+    const total = await page.$$eval(".deck-dots button", (b) => b.length);
+    assert.ok(total >= 8, `${label}: has its slides`);
+    const heading = () => page.$eval("#deck-title", (h) => h.textContent);
+    assert.equal(await heading(), "Charter", `${label}: opens on the title`);
+    await page.keyboard.press("ArrowRight");
+    await page.waitForFunction(() => location.hash === "#2");
+    assert.notEqual(await heading(), "Charter", `${label}: arrow key advances`);
+    await page.keyboard.press("End");
+    await page.waitForFunction((n) => location.hash === `#${n}`, {}, total);
+    await page.keyboard.press("Home");
+    await page.waitForFunction(() => location.hash === "#1");
+    for (let n = 1; n <= total; n++) {
+      await page.evaluate((n) => (location.hash = String(n)), n);
+      await page.waitForFunction(
+        (n) =>
+          document
+            .querySelector(".deck-slide")
+            ?.getAttribute("aria-label")
+            ?.startsWith(`Slide ${n} of`),
+        {},
+        n,
+      );
+      await fits(page, `${label}, slide ${n}`);
+      assert.ok(
+        await page.$eval(
+          ".deck-controls",
+          (c) =>
+            c.getBoundingClientRect().bottom <=
+            innerHeight + document.documentElement.scrollHeight,
+        ),
+        `${label}, slide ${n}: controls present`,
+      );
+      await page.addScriptTag({ content: axe.source });
+      const result = await page.evaluate(() =>
+        window.axe.run(document, {
+          runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa"] },
+        }),
+      );
+      accessibility.push({
+        route: `/deck#${n} at ${width}px`,
+        violations: result.violations.map((v) => ({
+          id: v.id,
+          impact: v.impact,
+          targets: v.nodes.map((n) => n.target),
+        })),
+      });
+    }
+    await page.evaluate(() => (location.hash = "1"));
+    await page.waitForFunction(() => location.hash === "#1");
+    await page.click(".deck-controls > button:last-child");
+    await page.waitForFunction(() => location.hash === "#2");
+    await page.screenshot({
+      path: join(output, `deck-${width}.png`),
+      fullPage: true,
+    });
+  }
+  passed.push(
+    "the slide deck loads, navigates by key and button, and every slide fits",
+  );
+
   // a second visitor with a wallet that refuses to sign
   const walletPage = await browser.newPage();
   watch(walletPage);

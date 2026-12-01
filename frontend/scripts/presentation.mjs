@@ -3,14 +3,17 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import axe from "axe-core";
-import { injectWallet, launch, loaded } from "./browser.mjs";
+import { currentManager, injectWallet, launch, loaded } from "./browser.mjs";
 
 const base = process.env.BASE_URL ?? "http://127.0.0.1:3197";
 const rpc =
   process.env.NEXT_PUBLIC_RPC_URL ??
   "https://unichain-sepolia-rpc.publicnode.com";
+// a wallet that manages a lease on the live pool, whoever that is now
 const account =
-  process.env.VERIFY_ACCOUNT ?? "0x1Ef0E1De9F0ac2255a42e8987692f89F296dd670";
+  process.env.VERIFY_ACCOUNT ??
+  (await currentManager(rpc)) ??
+  "0x1Ef0E1De9F0ac2255a42e8987692f89F296dd670";
 const output = join(dirname(fileURLToPath(import.meta.url)), "../verification");
 mkdirSync(output, { recursive: true });
 const passed = [];

@@ -103,6 +103,7 @@ Three browser checks drive Chrome through Puppeteer. They expect Chrome at `/usr
 **`npm run verify`** is read-only and runs against the live contracts. Start a production server first (`npm run build && npm run start -- --hostname 127.0.0.1 --port 3197`). It checks:
 
 - every screen at 1440px and 375px loads live chain data, with no layout overflow and no browser errors or hydration mismatches
+- the slide deck at `/deck` loads, moves by keyboard and by button, and every slide fits at both widths
 - the axe-core WCAG 2.1 A and AA rules pass on every screen
 - the page talks only to the app, the RPC and the log index
 - a wallet that refuses to sign surfaces as a plain sentence
@@ -147,5 +148,6 @@ It needs Foundry's `anvil` on the path. Nothing it does reaches the real chain.
 | `src/chain/`           | Deployment, ABI, reads, log index, price and liquidation math, wallet and writes. No React. |
 | `src/state/`           | The provider that polls the chain, and one model per form.                                  |
 | `src/charter/`         | The interface and its styles.                                                               |
+| `src/deck/`            | The slide deck served at `/deck`: slides as data, navigation by key, button and URL hash.   |
 | `src/data/evidence.ts` | The four vault observations from `analysis/`.                                               |
 | `scripts/`             | The browser checks and their shared helpers.                                                |

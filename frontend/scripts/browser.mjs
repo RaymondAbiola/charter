@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import puppeteer from "puppeteer-core";
 
 export const chrome = process.env.CHROME_PATH ?? "/usr/bin/google-chrome";
@@ -131,3 +132,39 @@ export const loaded = (page) =>
       !document.body.innerText.includes("Reading the instruments"),
     { timeout: 90000 },
   );
+
+/**
+ * Who holds a lease on the live pool right now, or null. The manager screens need a wallet that
+ * manages one, and that changes as leases open and close.
+ */
+export async function currentManager(rpc) {
+  const hook = JSON.parse(
+    readFileSync(
+      new URL("../../deployments/1301.json", import.meta.url),
+      "utf8",
+    ),
+  ).charter;
+  for (let slot = 0; slot < 4; slot++) {
+    const res = await fetch(rpc, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "eth_call",
+        params: [
+          // lease(uint256): the first word of the result is the manager
+          {
+            to: hook,
+            data: "0x2e352497" + slot.toString(16).padStart(64, "0"),
+          },
+          "latest",
+        ],
+      }),
+    });
+    const { result } = await res.json();
+    const manager = result && "0x" + result.slice(26, 66);
+    if (manager && !/^0x0+$/.test(manager)) return manager;
+  }
+  return null;
+}
