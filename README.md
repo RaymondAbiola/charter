@@ -379,7 +379,7 @@ On Unichain Sepolia, `Deploy.s.sol` uses Uniswap's PoolManager. Elsewhere, unles
 | Leveraged LP hooks (BoostLP, ybAMM and others) | LPs borrow tokens to enlarge their own position, so the debt is in tokens. Charter's managers owe an LP-indexed benchmark, so depositors keep exposure to the pool's real return. |
 | LP lending ([Panoptic](https://panoptic.xyz/docs/faq), [InfinityPools](https://blockworks.co/news/unlimited-leverage-dex-base), [Ammalgam](https://www.theblock.co/news/defi/2026-03-13-unified-lending-trading-defi-protocol-ammalgam-launches-mainnet-vaults-393308)) | Liquidity is lent out: option buyers borrow LP positions and stream a premium from fees, traders borrow concentrated liquidity for leverage, or the pool's own reserves are lent. Lenders get their liquidity back but keep the price exposure of what they lent. A Charter manager also borrows liquidity, but must keep it in the same pool and owes back what full-range capital would have earned there, so the price exposure of the range moves to the manager. |
 
-We searched all 765 entries in the Atrium hook directory, as listed in November 2026 and including this cohort's, by name and description, and read the full description of every close match. We did not find one in which a manager runs depositor capital and owes depositors the passive LP return. The closest are in the table above.
+We searched all 771 entries in the Atrium hook directory, as listed on December 1, 2026 and including this cohort's, by name and description, and read the full description of every close match. We did not find one in which a manager runs depositor capital and owes depositors the passive LP return. The closest are in the table above.
 
 ## Repository
 
