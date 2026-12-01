@@ -8,6 +8,21 @@ Depositors get the passive return without having to judge who is skilled. Manage
 
 Replayed block by block through Charter's rules, three real mainnet vaults that cost their depositors 12 to 14 points against a passive LP would instead have cost their managers 3.7 to 4.2% of the capital from their bonds, closing them out within six months. No shortfall outran a bond.
 
+### Do not take our word for it
+
+Every claim here can be checked in a few minutes. Only the last-but-one row needs a wallet and a little test ETH:
+
+| To check | Do this |
+| --- | --- |
+| The deployment is real | Open the [hook on Uniscan](https://sepolia.uniscan.xyz/address/0x705e45579705A7E47e274B9255039Fb6189de0C0#code). The hook and its four libraries are verified, with the source |
+| The vault is live | Open the [app](https://charter-lease.vercel.app). Overview reads the vault at a single block, and the Logbook lists every event with its transaction. A liquidation, if one has happened, shows there |
+| The tests pass | `git clone --recursive https://github.com/RaymondAbiola/charter && cd charter && forge test` |
+| The replay reproduces | `python3 analysis/backtest.py` reproduces the replay figures below from the cached archive samples, with no network |
+| The mechanism works | [Move the price yourself](#move-the-price-yourself) and watch a lease close inside a swap |
+| The reviews are real | Every finding, its fix and its test are in [`docs/security-reviews.md`](docs/security-reviews.md) |
+
+Facts at a glance:
+
 | | |
 | --- | --- |
 | Live app | [charter-lease.vercel.app](https://charter-lease.vercel.app), reading and writing the deployed contracts |
