@@ -404,13 +404,11 @@ On Unichain Sepolia, `Deploy.s.sol` uses Uniswap's PoolManager. Elsewhere, unles
 | --- | --- |
 | Managed vaults (Charm, Arrakis and others) | Depositors carry the manager's price exposure, and any fee is paid whatever the result. The study above measures what that cost. |
 | am-AMM hooks (Maestro, AuctionPool, Turnstile and others) | Auction the right to manage the pool and pay LPs rent. In Maestro the manager even re-concentrates the liquidity, but the LPs still carry whatever that range does. Charter's manager carries it, against a debt set by passive capital. |
-| Bonded-manager hooks (Touchstone, UHI-10) | The manager is billed from a bond when a move loses money against an outside market price, and depositors keep the market risk. Charter needs no outside price, and the manager takes on the market risk of their own range. |
-| Scored curators (Proving Ground, UHI-7) | A curator's shadow strategy is scored to decide how much capital they may manage. Our study found such scores can flip sign with how often they are sampled, so Charter charges managers instead of scoring them. |
 | Tranche hooks (STRATUM, Unistrata, TrancheGuard and others) | A junior tranche absorbs losses passively. Charter's first-loss capital is the bond of the party choosing the risk. |
 | Leveraged LP hooks (BoostLP, ybAMM and others) | LPs borrow tokens to enlarge their own position, so the debt is in tokens. Charter's managers owe an LP-indexed benchmark, so depositors keep exposure to the pool's real return. |
 | LP lending ([Panoptic](https://panoptic.xyz/docs/faq), [InfinityPools](https://blockworks.co/news/unlimited-leverage-dex-base), [Ammalgam](https://www.theblock.co/news/defi/2026-03-13-unified-lending-trading-defi-protocol-ammalgam-launches-mainnet-vaults-393308)) | Liquidity is lent out: option buyers borrow LP positions and stream a premium from fees, traders borrow concentrated liquidity for leverage, or the pool's own reserves are lent. Lenders get their liquidity back but keep the price exposure of what they lent. A Charter manager also borrows liquidity, but must keep it in the same pool and owes back what full-range capital would have earned there, so the price exposure of the range moves to the manager. |
 
-We searched all 771 entries in the Atrium hook directory, as listed on December 1, 2026 and including this cohort's, by name and description, and read the full description of every close match. We did not find one in which a manager runs depositor capital and owes depositors the passive LP return. The closest are in the table above.
+We searched the 759 entries that were in the Atrium hook directory before November 15, 2026, by name and description, and read the full description of every close match. Projects added during this hookathon are not treated as prior art. We did not find one in which a manager runs depositor capital and owes depositors the passive LP return. The closest are in the table above.
 
 ## Repository
 
