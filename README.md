@@ -2,6 +2,8 @@
 
 **Managers rent your liquidity. You are owed what passive would have earned, plus rent.**
 
+[Watch the demo video](https://www.youtube.com/watch?v=2NDS-oeEyiU) · [Live app](https://charter-lease.vercel.app) · [Slide deck](https://charter-lease.vercel.app/deck) · [Security reviews](docs/security-reviews.md)
+
 Charter is a Uniswap v4 hook that turns active liquidity management into a lease. Depositor capital sits in a real full-range position by default. A manager who wants to run some of it bids rent, posts a bond and takes a slice of that capital to place wherever they like in the same pool. Whatever the market does, the manager owes depositors what that capital would have earned had it stayed passive, plus the rent they bid. The hook checks every lease inside every swap and closes any that can no longer pay, as soon as the price that sank it has held through a block open to arbitrage. A pushed price that does not survive that block closes nothing.
 
 Depositors get the passive return without having to judge who is skilled. Managers get capital without having to raise it, and keep everything they earn above the benchmark. The bond, not the depositor, carries the manager's risk.
@@ -14,6 +16,7 @@ Every claim here can be checked in a few minutes. Only the last-but-one row need
 
 | To check | Do this |
 | --- | --- |
+| You want to see it first | Watch the [demo video](https://www.youtube.com/watch?v=2NDS-oeEyiU), a live walkthrough of the app, a real liquidation and the evidence |
 | The deployment is real | Open the [hook on Uniscan](https://sepolia.uniscan.xyz/address/0x705e45579705A7E47e274B9255039Fb6189de0C0#code). The hook and its four libraries are verified, with the source |
 | The vault is live | Open the [app](https://charter-lease.vercel.app). Overview reads the vault at a single block, and the Logbook lists every event with its transaction. A liquidation, if one has happened, shows there |
 | The tests pass | `git clone --recursive https://github.com/RaymondAbiola/charter && cd charter && forge test` |
@@ -25,6 +28,7 @@ Facts at a glance:
 
 | | |
 | --- | --- |
+| Demo video | [Watch it on YouTube](https://www.youtube.com/watch?v=2NDS-oeEyiU) |
 | Live app | [charter-lease.vercel.app](https://charter-lease.vercel.app), reading and writing the deployed contracts. [Slide deck](https://charter-lease.vercel.app/deck) |
 | Theme | UHI-11, Active Management and Curated Liquidity |
 | Partners | **Unichain**: the hook is deployed and live on Unichain Sepolia. **No other partner integrations** |
