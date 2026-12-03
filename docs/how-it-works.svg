@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 930" width="960" height="930" role="img" aria-labelledby="t d" font-family="Helvetica, Arial, sans-serif">
+<title id="t">How Charter works</title>
+<desc id="d">Depositors supply capital to the vault, where it sits in a passive full-range position. A manager bids rent and posts a bond to rent a slice, placed in their own range. On every swap the hook checks each lease. If the lease can still pay what it owes, it keeps running. If not, it is liquidated in the swap, the bond pays the gap, and depositors get the passive result plus rent.</desc>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f1ead8"/></marker><marker id="arg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#93c9a4"/></marker><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e59a86"/></marker></defs>
+<rect width="960" height="930" fill="#0b2130"/>
+<rect x="40" y="30" width="400" height="130" rx="10" fill="#153244" stroke="#4a6574" stroke-width="2"/>
+<text x="240.0" y="66" text-anchor="middle" font-size="19" font-weight="700" letter-spacing="1.5" fill="#e8c789">DEPOSITORS</text>
+<text x="240.0" y="102" text-anchor="middle" font-size="23" fill="#f1ead8">Supply tokens, get LP shares.</text>
+<text x="240.0" y="132" text-anchor="middle" font-size="23" fill="#f1ead8">They can withdraw any time.</text>
+<rect x="520" y="30" width="400" height="130" rx="10" fill="#153244" stroke="#4a6574" stroke-width="2"/>
+<text x="720.0" y="66" text-anchor="middle" font-size="19" font-weight="700" letter-spacing="1.5" fill="#e8c789">A MANAGER</text>
+<text x="720.0" y="102" text-anchor="middle" font-size="23" fill="#f1ead8">Bids rent and posts a bond,</text>
+<text x="720.0" y="132" text-anchor="middle" font-size="23" fill="#f1ead8">at least 5% of the capital.</text>
+<rect x="40" y="200" width="880" height="230" rx="14" fill="none" stroke="#e8c789" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="480" y="232" text-anchor="middle" font-size="18" font-weight="700" letter-spacing="1.5" fill="#e8c789">THE CHARTER VAULT</text>
+<rect x="70" y="252" width="340" height="150" rx="10" fill="#153244" stroke="#4a6574" stroke-width="2"/>
+<text x="240.0" y="288" text-anchor="middle" font-size="19" font-weight="700" letter-spacing="1.5" fill="#e8c789">PASSIVE (THE DEFAULT)</text>
+<text x="240.0" y="324" text-anchor="middle" font-size="23" fill="#f1ead8">A full-range position.</text>
+<text x="240.0" y="354" text-anchor="middle" font-size="23" fill="#f1ead8">Earns normal fees.</text>
+<rect x="550" y="252" width="340" height="150" rx="10" fill="#153244" stroke="#4a6574" stroke-width="2"/>
+<text x="720.0" y="288" text-anchor="middle" font-size="19" font-weight="700" letter-spacing="1.5" fill="#e8c789">LEASED SLICE</text>
+<text x="720.0" y="324" text-anchor="middle" font-size="23" fill="#f1ead8">Placed in the manager's</text>
+<text x="720.0" y="354" text-anchor="middle" font-size="23" fill="#f1ead8">own price range.</text>
+<path d="M240,160 L240,250" fill="none" stroke="#f1ead8" stroke-width="3" marker-end="url(#ar)"/>
+<path d="M720,160 L720,250" fill="none" stroke="#f1ead8" stroke-width="3" marker-end="url(#ar)"/>
+<path d="M410,336 L548,336" fill="none" stroke="#f1ead8" stroke-width="3" marker-end="url(#ar)"/>
+<text x="479" y="322" text-anchor="middle" font-size="20" font-weight="700" fill="#f1ead8">rented out</text>
+<rect x="40" y="470" width="880" height="66" rx="10" fill="#f1ead8"/>
+<text x="480" y="512" text-anchor="middle" font-size="25" font-weight="700" fill="#0b2130">On every swap, the hook checks every lease</text>
+<path d="M480,432 L480,468" fill="none" stroke="#f1ead8" stroke-width="3" marker-end="url(#ar)"/>
+<path d="M480,536 L480,576" fill="none" stroke="#f1ead8" stroke-width="3" marker-end="url(#ar)"/>
+<path d="M220,668 L480,578 L740,668 L480,758 Z" fill="#153244" stroke="#e8c789" stroke-width="3"/>
+<text x="480" y="650" text-anchor="middle" font-size="23" fill="#f1ead8">Can the lease still pay</text>
+<text x="480" y="680" text-anchor="middle" font-size="23" fill="#f1ead8">what it owes?</text>
+<text x="480" y="714" text-anchor="middle" font-size="17" fill="#b4c1c7">passive result + rent, 1% margin</text>
+<path d="M220,668 L150,668 L150,786" fill="none" stroke="#93c9a4" stroke-width="3" marker-end="url(#arg)"/>
+<text x="186" y="654" text-anchor="middle" font-size="22" font-weight="700" fill="#93c9a4">Yes</text>
+<path d="M740,668 L810,668 L810,786" fill="none" stroke="#e59a86" stroke-width="3" marker-end="url(#arr)"/>
+<text x="775" y="654" text-anchor="middle" font-size="22" font-weight="700" fill="#e59a86">No</text>
+<rect x="40" y="790" width="400" height="116" rx="10" fill="#153244" stroke="#93c9a4" stroke-width="2"/>
+<text x="240.0" y="826" text-anchor="middle" font-size="19" font-weight="700" letter-spacing="1.5" fill="#93c9a4">THE LEASE KEEPS RUNNING</text>
+<text x="240.0" y="862" text-anchor="middle" font-size="23" fill="#f1ead8">The manager keeps what the</text>
+<text x="240.0" y="892" text-anchor="middle" font-size="23" fill="#f1ead8">range earns above that.</text>
+<rect x="520" y="790" width="400" height="116" rx="10" fill="#153244" stroke="#e59a86" stroke-width="2"/>
+<text x="720.0" y="826" text-anchor="middle" font-size="19" font-weight="700" letter-spacing="1.5" fill="#e59a86">LIQUIDATED IN THE SWAP</text>
+<text x="720.0" y="862" text-anchor="middle" font-size="23" fill="#f1ead8">The bond pays the gap.</text>
+<text x="720.0" y="892" text-anchor="middle" font-size="23" fill="#f1ead8">Depositors get passive + rent.</text>
+</svg>

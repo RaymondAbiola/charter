@@ -103,18 +103,7 @@ Charter joins the two lines of work above. Managed vaults already run concentrat
 
 ## How it works
 
-```mermaid
-flowchart LR
-    D[Depositors] -- tokens --> V[Charter vault]
-    V -- shares --> D
-    V --> P[Passive full-range position]
-    V -- leased units --> L1["Lease slot, the manager's range"]
-    M[Manager] -- rent bid and bond --> L1
-    S[Every swap] --> H{afterSwap}
-    H -- accrue passive debt --> V
-    H -- check each lease --> L1
-    L1 -- "underwater at spot and at both clamped prices, closed" --> V
-```
+![How Charter works. Depositors supply capital to a passive full-range position. A manager bids rent and posts a bond to rent a slice, placed in their own range. On every swap the hook checks each lease: if it can still pay what it owes it keeps running, and if not it is liquidated in the swap, the bond pays the gap, and depositors get passive plus rent.](docs/how-it-works.svg)
 
 **Depositors** call `deposit` and receive Charter LP shares, an ERC-20 claim on a slice of everything the vault owns. That covers the passive position, every leased unit owed back, unpaid fee debt and rent due. `withdraw` pays out that slice. If the passive position is too small to pay a withdrawal, the hook recalls capital from the lease paying the least rent.
 
