@@ -414,3 +414,7 @@ We searched the 759 entries that were in the Atrium hook directory before Novemb
 | [`frontend/`](frontend/) | The app |
 
 Built with Foundry (solc 0.8.26, via-IR), Uniswap v4-core, v4-periphery and OpenZeppelin's uniswap-hooks.
+
+## License
+
+Charter's own code is released under the [MIT License](LICENSE). Uniswap v4-core, v4-periphery, OpenZeppelin's uniswap-hooks and forge-std are used as libraries under their own licenses.
